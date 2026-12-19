@@ -89,6 +89,20 @@ load_bios::
 			ld			a, 0xD4
 			ld			[bios_updating], a				; Write the bios_updating flag
 
+			; Erase the KanjiROM check patterns in advance: fill the
+			; JIS1 and JIS2 font banks with 0xFF before loading. A font
+			; that is actually loaded overwrites the fill; if it is not
+			; loaded, the 0xFF fill remains, so the Kanji driver does not
+			; detect a phantom KanjiROM. This runs only on the actual
+			; load path; the quick-boot path jumps straight to
+			; boot_up_bios and never reaches here.
+			ld			a, JIS1_KANJI1_BANK
+			ld			[bank_id], a
+			ld			c, 0xFF
+			call		fill_bank
+			ld			a, JIS2_KANJI7_BANK
+			ld			[bank_id], a
+			call		fill_bank
 			ld			a, DOS_ROM1_BANK				; target bank ID on ESE-RAM
 			ld			[bank_id], a
 load_block_loop::
@@ -112,10 +126,6 @@ fill_zero_loop:
 			jr			load_block_loop
 exit_load_bios:
 
-			; KanjiROM JIS 2nd enabler					; JIS2 enable  , JIS2 disable
-			rrca										; 0xFF ==> 0xFF, 0xFE ==> 0x7F
-			cpl											; 0xFF ==> 0x00, 0x7F ==> 0x80
-			out			[0x4E], a
 
 			ld			a, [animation_id]				; clear the animation
 			call		vdp_put_icon
@@ -123,12 +133,10 @@ exit_load_bios:
 			; set_f4_device
 set_f4_device::
 			call		get_msx_version
-			out			[0x4C], a						; auto-set the VDP ID
 			sub			a, 3
 			jr			z, s1							; BIOS error if msx version is > 3
 			ret			nc
 s1:
-			out			[0x4F], a						; 0x0? = normal, 0xF? = inverted
 			out			[0xF4], a						; force MSX logo = ON
 
 			; let's intercept [DEL] key after loading the BIOS
@@ -142,29 +150,12 @@ safe_mode::
 			out			[0x41], a
 exit_safe_mode:
 
-			; let's intercept [RALT] key after loading the BIOS
-toggle_slot0::
+			; let's intercept [RCTRL] key after loading the BIOS
+toggle_extra_mapper::
 			in			a, [0x44]
 			ld			c, a							; save d-ID
 			ld			b, 0x0B							; row[B] of the Japanese Key Matrix Table
 			call		get_row_flags
-			bit			3, a							; bit[3] of the Japanese Key Matrix Table
-			jr			nz, toggle_extra_mapper			; bit[3] = 1
-			; bit[3] = 0, [RALT] key is held down
-			in			a, [0xF4]
-			xor			a, 0x80
-			out			[0xF4], a						; set MSX logo = OFF for a visual confirmation
-			ld			a, 0xFF							; set d-ID $00 (= 255-0)
-			out			[0x44], a
-			in			a, [0x4B]
-			bit			7, a							; check Slot0 Mode Req
-			jr			nz, set_slot0_primary_mode		; bit[7] = 1, currently Slot0 is expanded
-			; bit[7] = 0, currently Slot0 is primary
-			ld			a, 0xFA							; set Slot0 Expanded Mode (available from I/O revision 12)
-			out			[0x41], a
-			ld			a, b							; restore the row flags from backup
-			; let's intercept [RCTRL] key after loading the BIOS
-toggle_extra_mapper:
 			bit			1, a							; bit[1] of the Japanese Key Matrix Table
 			jr			nz, exit_toggles				; bit[1] = 1
 			; bit[1] = 0, [RCTRL] key is held down
@@ -176,9 +167,6 @@ toggle_extra_mapper:
 			jr			exit_out_0x41
 disable_extra_mapper:
 			ld			a, 0x56							; set Extra-Mapper 4096 KB = OFF
-			jr			exit_out_0x41
-set_slot0_primary_mode:
-			ld			a, 0xF9							; set Slot0 Primary Mode
 exit_out_0x41:
 			out			[0x41], a
 exit_toggles:
@@ -240,8 +228,6 @@ loop:
 			ret			c								; error
 			; check "AB" mark
 			ld			a, [bank_id]
-			cp			a, JIS1_KANJI1_BANK
-			jr			z, make_cbios_check
 			cp			a, DOS_ROM2_BANK
 			jr			nz, skip_ab_check
 			call		ab_check
@@ -251,10 +237,6 @@ skip_ab_check:
 			dec			a
 			jr			nz, loop
 			jp			load_block_loop
-make_cbios_check:
-			; check for C-BIOS Logo ROM
-			call		cbios_check
-			jr			skip_ab_check
 			endscope
 
 ; ------------------------------------------------------------------------------
@@ -278,43 +260,6 @@ ab_check::
 			inc			hl
 			cp			a, [hl]
 			pop			hl
-			ret
-			endscope
-
-; ------------------------------------------------------------------------------
-;	cbios_check
-;	input:
-;		none
-;	output:
-;		none
-;	break:
-;		af
-;	comment:
-;		-
-; ------------------------------------------------------------------------------
-			scope		cbios_check
-cbios_check::
-			push		hl
-			ld			hl, 0x8000
-			ld			a, [hl]
-			xor			a, 'C'
-			xor			a, '-'
-			inc			hl
-			cp			a, [hl]
-			pop			hl
-			ret			nz								; return if "C-" mark is not found
-			ld			a, 0xD4							; C-BIOS Mode = ON
-			out			[0x41], a
-			ld			a, 0xF9							; Slot0 Primary Mode (not expanded)
-			out			[0x41], a
-			push		bc
-			ld			bc, 0xC000
-wait_a_moment:
-			dec			c
-			cp			a, c
-			jr			nz, wait_a_moment
-			djnz		wait_a_moment
-			pop			bc
 			ret
 			endscope
 

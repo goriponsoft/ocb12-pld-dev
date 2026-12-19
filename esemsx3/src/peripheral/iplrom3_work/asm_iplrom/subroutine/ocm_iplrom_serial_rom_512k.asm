@@ -55,30 +55,15 @@ dummy_read:
 			xor			a, a
 			ld			[megasd_mode_register], a			; bit7 = 0, bit0 = 0 : high speed and data enable
 
-			; Check DIP-SW7 and select DualBIOS
 			ld			de, epcs_bios1_start_address
-			in			a, [0x4C]
-			and			a, 0b01000000
 			ld			a, ICON_EPCS1_ANI + 2 * (1 - EPCS_ANI_ENABLER)
 			ld			[animation_id + 2], a
 			ld			a, ICON_EPCS1_ANI + 2
 			ld			[animation_id + 1], a
-			ld			a, ICON_EPCS1						; no flag change
-			jr			z, load_epbios_start
-
-			ld			a, ICON_EPCS2_ANI + 2 * (1 - EPCS_ANI_ENABLER)
-			ld			[animation_id + 2], a
-			ld			a, ICON_EPCS2_ANI + 2
-			ld			[animation_id + 1], a
-			ld			a, ICON_EPCS2
-			ld			d, epcs_bios2_start_address >> 8
+			ld			a, ICON_EPCS1
 load_epbios_start::
 			ld			[animation_id], a
 			call		vdp_put_icon
 			ld			hl, epbios_image_table
 ;			jp			load_bios							; Assuming load_bios is immediately next.
 			endscope
-
-			if (epcs_bios1_start_address & 0xFF) != (epcs_bios2_start_address & 0xFF)
-				error "Please set the same value for LSB 8bit of epcs_bios1_start_address and LSB 8bit of epcs_bios2_start_address."
-			endif

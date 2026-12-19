@@ -147,11 +147,12 @@ epbios_image_table::
 			db			7								; MAIN-ROM, XBASIC2, MSX-MUSIC, SUB-ROM, KANJI
 			db			0b01000000						; Fill 0xFF or 0xC9
 			db			8								; JIS1-KANJI
-			db			0xFE							; END MARK ( JIS2_DISABLE )
+			db			7 | 0b10000000					; Fill 0x00 (JIS2 area, through the check bank: the JIS2 check pattern sums to 0x00, not 0x95, so no phantom JIS2 is detected)
+			db			0xFE							; END MARK
 
 sdbios_image_table::
 			db			32								; ALL
-			db			0xFF							; END MARK ( JIS2_ENABLE )
+			db			0xFF							; END MARK
 
 ; --------------------------------------------------------------------
 			include		"../subroutine/ocm_iplrom_serial_rom.asm"

@@ -97,12 +97,6 @@ init_switch_io::
 			ld			a, ICON_ERROR
 stop_with_error::
 			call		vdp_put_icon
-			ld			a, 0x35							; Lock Hard Reset Key
-			out			[0x41], a
-			ld			a, 0x1F							; Set MegaSD Blink OFF
-			out			[0x41], a
-			ld			a, 0x23							; Set Lights Mode ON + Red Led ON
-			out			[0x41], a
 			halt										; stop
 
 ; --------------------------------------------------------------------

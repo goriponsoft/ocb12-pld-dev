@@ -164,9 +164,6 @@ check_already_loaded::
 			call		ab_check						; check "AB" mark
 			jr			nz, force_bios_load_from_sdcard
 
-			ld			a, OPT_ROM_BANK
-			ld			[eseram8k_bank2], a				; init ESE-RAM Bank#2
-			call		cbios_check						; check for C-BIOS Logo ROM
 			jp			boot_up_bios					; MSX BIOS is already there
 
 force_bios_load_from_sdcard::
@@ -177,12 +174,6 @@ force_bios_load_from_epbios::
 			ld			a, ICON_ERROR
 stop_with_error::
 			call		vdp_put_icon
-			ld			a, 0x35							; Lock Hard Reset Key
-			out			[0x41], a
-			ld			a, 0x1F							; Set MegaSD Blink OFF
-			out			[0x41], a
-			ld			a, 0x23							; Set Lights Mode ON + Red Led ON
-			out			[0x41], a
 			ld			[bios_updating], a				; Delete the bios_updating flag
 			halt										; stop
 
@@ -194,11 +185,11 @@ epbios_image_table::
 			db			7								; MAIN-ROM, XBASIC2, MSX-MUSIC, SUB-ROM, KANJI
 			db			0b01000000						; Fill 0xFF or 0xC9
 			db			8								; JIS1-KANJI
-			db			0xFE							; END MARK ( JIS2_DISABLE )
+			db			0xFE							; END MARK
 
 sdbios_image_table::
 			db			32								; ALL
-			db			0xFF							; END MARK ( JIS2_ENABLE )
+			db			0xFF							; END MARK
 
 ; --------------------------------------------------------------------
 			include		"../subroutine/ocm_iplrom_serial_rom.asm"

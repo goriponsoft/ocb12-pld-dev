@@ -110,20 +110,14 @@ fill_zero_loop:
 			jr			load_block_loop
 exit_load_bios:
 
-			; KanjiROM JIS 2nd enabler					; JIS2 enable  , JIS2 disable
-			rrca										; 0xFF ==> 0xFF, 0xFE ==> 0x7F
-			cpl											; 0xFF ==> 0x00, 0x7F ==> 0x80
-			out			[0x4E], a
 
 			; set_f4_device
 set_f4_device::
 			call		get_msx_version
-			out			[0x4C], a						; auto-set the VDP ID
 			sub			a, 3
 			jr			z, s1							; BIOS error if msx version is > 3
 			ret			nc
 s1:
-			out			[0x4F], a						; 0x0? = normal, 0xF? = inverted
 			out			[0xF4], a						; force MSX logo = ON
 
 boot_up_bios::
