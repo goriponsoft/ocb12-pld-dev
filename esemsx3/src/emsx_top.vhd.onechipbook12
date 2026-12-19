@@ -46,7 +46,7 @@ library ieee;
 entity emsx_top is
     generic(
         use_fpga_pin17      : std_logic := '1';
-        blt_key_layout      : std_logic := '0';
+        blt_key_layout      : std_logic := '1';
         use_wifi_g          : boolean   := true;
         use_midi_g          : boolean   := false;
         set_low_scanlines_g : boolean   := true
