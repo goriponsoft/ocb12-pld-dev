@@ -127,7 +127,6 @@ entity switched_io_ports is
 
         swioRESET_n     : inout std_logic;                                  -- Reset Pulse
         warmRESET       : inout std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
-        WarmMSXlogo     : inout std_logic;                                  -- Show MSX logo with Warm Reset
         full_reset_comb : in    std_logic;                                  -- Full Reset combination
         cold_reset_comb : in    std_logic                                   -- Cold Reset combination
     );
@@ -275,6 +274,7 @@ begin
                     vga_int_field   <=  '0';                -- VGA Interlace Single Field
                     Mapper0_ack     <=  '0';                -- Prevent system crash using a toggle
                     safe_mode       <=  '0';                -- Safe Mode is Off
+                    JIS2_ena        <=  '1';                -- JIS2 is always enabled (fixed)
                     if( use_wifi_g )then
                         portF2_ena  <=  '1';                -- F2 Device is On
                     else
@@ -286,14 +286,13 @@ begin
                     io42_id212(7)   <=  MegaSD_req;         -- Set MegaSD state to last required
                     Mapper_ack      <=  Mapper_req;         -- Confirm the last Mapper state
                     MegaSD_ack      <=  MegaSD_req;         -- Confirm the last MegaSD state
-                    LastRst_sta     <=  not WarmMSXlogo;    -- F4 Warm Reset state
+                    LastRst_sta     <=  '1';                -- F4 Warm Reset state (MSX logo is always Off with Warm Reset)
                     LastRst_ack     <=  '1';                -- Warm Reset ack
                     Mapper0_ack     <=  Mapper0_req;        -- Confirm the last Extra-Mapper state
                 end if;
 
             else
                 if( warmRESET /= '0' )then
-                    WarmMSXlogo <=  '0';                    -- MSX logo will be Off after a Warm Reset
                     warmRESET   <=  '0';                    -- End of Warm Reset cycle
                 else
                     -- in assignment: 'Green Level Enabler'
@@ -1014,22 +1013,6 @@ begin
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0110")  and (io40_n = "00101011") )then
                         OpllVol             <=  not dbo(2 downto 0);
                         SccVol              <=  not dbo(6 downto 4);
-                    end if;
-                    -- in assignment: 'Port $4C ID212 [VDP ID selector]' [Reserved for IPL-ROM]' (write only) (0-1=MSX1 or MSX2 BIOS, 2-255=any other BIOS)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "1100")  and (io40_n = "00101011") and ff_ldbios_n = '0' )then
-                        if( dbo(7 downto 1) = "0000000" )then
-                            VDP_ID          <=  "00000";                        -- Set VDP ID = 0 (V9938)
-                        else
-                            VDP_ID          <=  "00010";                        -- Set VDP ID = 2 (V9958) (default)
-                        end if;
-                    end if;
-                    -- in assignment: 'Port $4E ID212 [JIS2 enabler] [Reserved for IPL-ROM]' (write_n only)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "1110")  and (io40_n = "00101011") and ff_ldbios_n = '0' )then
-                        JIS2_ena            <=  not dbo(7);                     -- BIT[7]
-                    end if;
-                    -- in assignment: 'Port $4F ID212 [F4 Device Mode] [Reserved for IPL-ROM]' (write_n only)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "1111")  and (io40_n = "00101011") and ff_ldbios_n = '0' )then
-                        WarmMSXlogo         <=  not dbo(7);                     -- MSX logo will be Off after a Warm Reset
                     end if;
                     -- in assignment: 'Scanlines button'
                     if( btn_scan = '1' )then                                    -- Released

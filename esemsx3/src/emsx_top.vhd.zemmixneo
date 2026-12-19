@@ -605,7 +605,6 @@ architecture RTL of emsx_top is
 
             swioRESET_n     : inout std_logic;                                  -- Reset Pulse
             warmRESET       : inout std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
-            WarmMSXlogo     : inout std_logic;                                  -- Show MSX logo with Warm Reset
             full_reset_comb : in    std_logic;                                  -- Full Reset combination
             cold_reset_comb : in    std_logic                                   -- Cold Reset combination
         );
@@ -660,7 +659,6 @@ architecture RTL of emsx_top is
     signal  GreenLvEna      : std_logic;
     signal  swioRESET_n     : std_logic := '1';
     signal  warmRESET       : std_logic := '0';
-    signal  WarmMSXlogo     : std_logic;
     signal  full_reset_comb : std_logic;
     signal  cold_reset_comb : std_logic;
 
@@ -2796,7 +2794,6 @@ begin
 
             swioRESET_n     => swioRESET_n      ,
             warmRESET       => warmRESET        ,
-            WarmMSXlogo     => WarmMSXlogo      ,
             full_reset_comb => full_reset_comb  ,
             cold_reset_comb => cold_reset_comb
         );
