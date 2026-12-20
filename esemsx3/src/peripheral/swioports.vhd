@@ -94,7 +94,6 @@ entity switched_io_ports is
 
         btn_scan        : in    std_logic;                                  -- Scanlines button
         vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
-        bios_reload_ack : out   std_logic;                                  -- OCM-BIOS Reloading ack
 
         xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
         OFFSET_Y        : inout std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
@@ -135,7 +134,6 @@ architecture RTL of switched_io_ports is
     signal  swio_ack        : std_logic;
     signal  LastRst_ack     : std_logic;                                    -- Last Reset ack           :   0=Cold Reset ack, 1=Warm Reset ack
     signal  prev_scan       : std_logic_vector(  1 downto 0 ) := "11";
-    signal  bios_reload_req : std_logic := '0';                             -- OCM-BIOS Reloading req
 
     -- Machine Type ID (0-15) : 0=1chipMSX, 1=Zemmix Neo / SX-1 and related, 2=SM-X (regular) / MC2P, 3=SX-2, 4=SM-X Mini / SM-X HB / u2-SX, 5=DE0CV+DEOCM, 6=SX-E / SX-Lite, 7-15=Unknown
     constant MachineID  : std_logic_vector(  3 downto 0 ) :=     "0000";    -- 0
@@ -191,7 +189,7 @@ begin
                 when( (adr(3 downto 0) = "1010") and (io40_n = "00101011") )else
 --  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
             -- $4B ID212 [Dynamic Port 4B d-ID $00], if $44 ID212 equ #000 states as below => read only
-            '1' & '0' & bios_reload_req & "10" & '0' & vga_scanlines
+            '1' & '0' & '0' & "10" & '0' & vga_scanlines
                 when( (adr(3 downto 0) = "1011") and (io40_n = "00101011") and (io44_id212 = "00000000") )else
             -- $4B ID212 [Dynamic Port 4B d-ID $01], if $44 ID212 equ #001 states as below => read only
             std_logic_vector(OFFSET_Y - 12)(3 downto 0) & "111" & xmr_ena
@@ -228,8 +226,6 @@ begin
 
                 swioRESET_n     <=  '1';                    -- End of Reset pulse
 --              io40_n          <=  "11111111";             -- The reset of Port $40 is managed by IPL-ROM
-                bios_reload_req <=  '0';                    -- OCM-BIOS Reloading is Off (default)
-                bios_reload_ack <=  '0';                    -- End of OCM-BIOS Reloading
                 if( warmRESET /= '1' )then
                     -- Cold Reset
 --                  io41_id212_n    <=  "00000000";         -- Smart Commands will be zero at 1st boot
@@ -898,30 +894,18 @@ begin
                                 centerYJK_R25_n <=  '0';
                             -- SMART CODES  #216, #..., #247                    -- Free Group
                             -- SMART CODE   #248
-                            when "11111000" =>                                  -- OCM-BIOS Reloading (cold reset or warm reset to go)
-                                bios_reload_req <=  '1';
+                            when "11111000" =>                                  -- Null Command (deleted this machine)
+                                null;
                             -- SMART CODE   #249, #250
                             when "11111001" | "11111010" =>                     -- Null Command (deleted this machine)
                                 null;
                             -- SMART CODES  #251, #252, #253, #254
-                            when "11111011" =>                                  -- Cold Reset (audio volume will be reset)
-                                if( ff_ldbios_n = '0' )then
-                                    null;
-                                else                                            -- Cold Reset [No effect via IPL-ROM]
-                                    bios_reload_ack <=  bios_reload_req;
-                                    swioRESET_n     <=  '0';
-                                end if;
-                            when "11111100" | "11111101" | "11111110" =>        -- Warm Reset (audio volume will not be reset)
-                                if( ff_ldbios_n = '0' )then
-                                    null;
-                                else                                            -- Warm Reset [No effect via IPL-ROM]
-                                    warmRESET       <=  '1';
-                                    bios_reload_ack <=  bios_reload_req;
-                                    swioRESET_n     <=  '0';
-                                end if;
+                            when "11111011" =>                                  -- Null Command (deleted this machine)
+                                null;
+                            when "11111100" | "11111101" | "11111110" =>        -- Null Command (deleted this machine)
+                                null;
                             -- SMART CODE   #255
                             when "11111111" =>                                  -- Restore All Defaults + Reserve Default Mapper & MegaSD
-                                bios_reload_req         <=  '0';
                                 io42_id212(5 downto 0)  <=  ff_dip_req(5 downto 0);
                                 ff_dip_ack(5 downto 0)  <=  ff_dip_req(5 downto 0);
                                 io43_id212              <=  "00000000";
@@ -1007,18 +991,15 @@ begin
                     end if;
                     -- in assignment: 'Full Reset combination'
                     if( full_reset_comb = '1' and io43_id212(5) = '0' )then
-                        bios_reload_ack     <=  '1';
                         swioRESET_n         <=  '0';
                     end if;
                     -- in assignment: 'Cold Reset combination'
                     if( cold_reset_comb = '1' and io43_id212(5) = '0' )then
-                        bios_reload_ack     <=  bios_reload_req;
                         swioRESET_n         <=  '0';
                     end if;
 --                  -- in assignment: 'Warm Reset combination' (currently not used)
 --                  if( warm_reset_comb = '1' and io43_id212(5) = '0' )then
 --                      warmRESET           <=  '1';
---                      bios_reload_ack     <=  bios_reload_req;
 --                      swioRESET_n         <=  '0';
 --                  end if;
                 end if;

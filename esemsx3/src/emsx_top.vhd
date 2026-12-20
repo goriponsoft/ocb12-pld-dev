@@ -571,7 +571,6 @@ architecture RTL of emsx_top is
 
             btn_scan        : in    std_logic;                                  -- Scanlines button
             vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
-            bios_reload_ack : out   std_logic;                                  -- OCM-BIOS Reloading ack
 
             xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
             OFFSET_Y        : inout std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
@@ -642,7 +641,6 @@ architecture RTL of emsx_top is
     signal  iSlt2_linear    : std_logic;
     signal  btn_scan        : std_logic := '1';
     signal  vga_scanlines   : std_logic_vector(  1 downto 0 ) := "00";
-    signal  bios_reload_ack : std_logic := '0';
     signal  xmr_ena         : std_logic;
     signal  low_scale_n     : std_logic;
     signal  safe_mode       : std_logic := '0';
@@ -1251,7 +1249,7 @@ begin
     process( memclk )
     begin
         if( memclk'event and memclk = '1' )then
-            if( HardRst_cnt = "0010" or bios_reload_ack = '1' )then                     -- long click > 800ms
+            if( HardRst_cnt = "0010" )then                                              -- long click > 800ms
                 RstSeq <= "00000";                                                      -- RstSeq is required
                 ff_reload_n <= '0';                                                     -- OCM-BIOS is partial
             elsif( ff_mem_seq = "00" and FreeCounter = X"FFFF" and RstSeq /= "11111" )then
@@ -2744,7 +2742,6 @@ begin
 
             btn_scan        => '1'              ,
             vga_scanlines   => vga_scanlines    ,
-            bios_reload_ack => bios_reload_ack  ,
 
             xmr_ena         => xmr_ena          ,
             OFFSET_Y        => OFFSET_Y         ,
