@@ -95,7 +95,6 @@ entity switched_io_ports is
         btn_scan        : in    std_logic;                                  -- Scanlines button
         vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
         bios_reload_ack : out   std_logic;                                  -- OCM-BIOS Reloading ack
-        Mapper0_req     : inout std_logic;                                  -- Extra-Mapper req         :   Warm Reset is required to complete the request
 
         xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
         OFFSET_Y        : inout std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
@@ -103,7 +102,6 @@ entity switched_io_ports is
         spMaxSpr        : inout std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
         vga_int_field   : inout std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
         low_scale_n     : in    std_logic;                                  -- VGA Scanlines variant    :   0=Low-Scale (0%|12%|25%|50%), 1=High-Scale (0%|25%|50%|75%)
-        Mapper0_ack     : inout std_logic;                                  -- Current Extra-Mapper state
         safe_mode       : inout std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
         portF2_ena      : inout std_logic;                                  -- F2 Device enabler
 
@@ -193,13 +191,13 @@ begin
                 when( (adr(3 downto 0) = "1010") and (io40_n = "00101011") )else
 --  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
             -- $4B ID212 [Dynamic Port 4B d-ID $00], if $44 ID212 equ #000 states as below => read only
-            '1' & Mapper0_req & bios_reload_req & "10" & '0' & vga_scanlines
+            '1' & '0' & bios_reload_req & "10" & '0' & vga_scanlines
                 when( (adr(3 downto 0) = "1011") and (io40_n = "00101011") and (io44_id212 = "00000000") )else
             -- $4B ID212 [Dynamic Port 4B d-ID $01], if $44 ID212 equ #001 states as below => read only
             std_logic_vector(OFFSET_Y - 12)(3 downto 0) & "111" & xmr_ena
                 when( (adr(3 downto 0) = "1011") and (io40_n = "00101011") and (io44_id212 = "00000001") )else
             -- $4B ID212 [Dynamic Port 4B d-ID $02], if $44 ID212 equ #002 states as below => read only
-            portF2_ena & safe_mode & '1' & Mapper0_ack & '0' & low_scale_n & vga_int_field & spMaxSpr
+            portF2_ena & safe_mode & '1' & '0' & '0' & low_scale_n & vga_int_field & spMaxSpr
                 when( (adr(3 downto 0) = "1011") and (io40_n = "00101011") and (io44_id212 = "00000010") )else
 --  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
             -- $4C ID212 states of physical dip-sw => read only
@@ -267,12 +265,10 @@ begin
                     legacy_sel      <=  '1';                -- Legacy Output is assigned to VGA+
                     iSlt1_linear    <=  '0';                -- Internal Slot1 Linear is Off
                     iSlt2_linear    <=  '0';                -- Internal Slot2 Linear is Off
-                    Mapper0_req     <=  '0';                -- Set Extra-Mapper state is Off
                     xmr_ena         <=  '0';                -- Extended MegaROM Reading is Off
                     OFFSET_Y        <=  "0010011";          -- Default Vertical Offset
                     spMaxSpr        <=  '0';                -- Sprite Limit is 4/8
                     vga_int_field   <=  '0';                -- VGA Interlace Single Field
-                    Mapper0_ack     <=  '0';                -- Prevent system crash using a toggle
                     safe_mode       <=  '0';                -- Safe Mode is Off
                     JIS2_ena        <=  '1';                -- JIS2 is always enabled (fixed)
                     if( use_wifi_g )then
@@ -288,7 +284,6 @@ begin
                     MegaSD_ack      <=  MegaSD_req;         -- Confirm the last MegaSD state
                     LastRst_sta     <=  '1';                -- F4 Warm Reset state (MSX logo is always Off with Warm Reset)
                     LastRst_ack     <=  '1';                -- Warm Reset ack
-                    Mapper0_ack     <=  Mapper0_req;        -- Confirm the last Extra-Mapper state
                 end if;
 
             else
@@ -298,7 +293,7 @@ begin
                     -- in assignment: 'Green Level Enabler'
                     GreenLvEna  <=  '0';
                     -- in assignment: 'Reset Request State' (internal signal)
-                    if( (Mapper_req /= io42_id212(6)) or (MegaSD_req /= io42_id212(7)) or (Mapper0_req /= Mapper0_ack) )then
+                    if( (Mapper_req /= io42_id212(6)) or (MegaSD_req /= io42_id212(7)) )then
                         RstReq_sta  <=  '1';                                    -- Yes
                     else
                         RstReq_sta  <=  '0';                                    -- No
@@ -744,16 +739,8 @@ begin
                             when "01010100" | "01010101" =>                     -- Null Commands (deleted on this machine)
                                 null;
                             -- SMART CODES  #086, #087
-                            when "01010110" =>                                  -- Extra-Mapper 4096 KB Off (warm reset to go) (default)
-                                Mapper0_req <=  '0';
-                                if( ff_ldbios_n = '0' )then                 -- Extra-Mapper 4096 KB Off (ready to go) [Reserved for IPL-ROM]
-                                    Mapper0_ack <=  '0';
-                                end if;
-                            when "01010111" =>                                  -- Extra-Mapper 4096 KB On (warm reset to go)
-                                Mapper0_req <=  '1';
-                                if( ff_ldbios_n = '0' )then                 -- Extra-Mapper 4096 KB On (ready to go) [Reserved for IPL-ROM]
-                                    Mapper0_ack <=  '1';
-                                end if;
+                            when "01010110" | "01010111" =>                     -- Null Commands (deleted on this machine)
+                                null;
                             -- SMART CODES  #088, #089
                             when "01011000" =>                                  -- Extended MegaROM Reading Off (default for compatibility)
                                 xmr_ena         <=  '0';
@@ -964,7 +951,6 @@ begin
                                 iSlt1_linear            <=  '0';
                                 iSlt2_linear            <=  '0';
                                 vga_scanlines           <=  "00";
-                                Mapper0_req             <=  '0';
                                 xmr_ena                 <=  '0';
                                 OFFSET_Y                <=  "0010011";
                                 spMaxSpr                <=  '0';
@@ -979,7 +965,6 @@ begin
                                     io42_id212(7)       <=  ff_dip_req(7);
                                     Mapper_ack          <=  ff_dip_req(6);
                                     MegaSD_ack          <=  ff_dip_req(7);
-                                    Mapper0_ack         <=  '0';
                                     safe_mode           <=  '1';
                                 end if;
                             -- NULL CODES

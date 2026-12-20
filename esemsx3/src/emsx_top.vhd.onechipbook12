@@ -46,7 +46,7 @@ library ieee;
 entity emsx_top is
     generic(
         use_fpga_pin17      : std_logic := '1';
-        blt_key_layout      : std_logic := '1';
+        blt_key_layout      : std_logic := '0';
         use_wifi_g          : boolean   := true;
         use_midi_g          : boolean   := false;
         set_low_scanlines_g : boolean   := true
@@ -574,7 +574,6 @@ architecture RTL of emsx_top is
             btn_scan        : in    std_logic;                                  -- Scanlines button
             vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
             bios_reload_ack : out   std_logic;                                  -- OCM-BIOS Reloading ack
-            Mapper0_req     : inout std_logic;                                  -- Extra-Mapper req         :   Warm Reset is required to complete the request
 
             xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
             OFFSET_Y        : inout std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
@@ -582,7 +581,6 @@ architecture RTL of emsx_top is
             spMaxSpr        : inout std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
             vga_int_field   : inout std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
             low_scale_n     : in    std_logic;                                  -- VGA Scanlines variant    :   0=Low-Scale (0%|12%|25%|50%), 1=High-Scale (0%|25%|50%|75%)
-            Mapper0_ack     : inout std_logic;                                  -- Current Extra-Mapper state
             safe_mode       : inout std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
             portF2_ena      : inout std_logic;                                  -- F2 Device enabler
 
@@ -647,10 +645,8 @@ architecture RTL of emsx_top is
     signal  btn_scan        : std_logic := '1';
     signal  vga_scanlines   : std_logic_vector(  1 downto 0 ) := "00";
     signal  bios_reload_ack : std_logic := '0';
-    signal  Mapper0_req     : std_logic;
     signal  xmr_ena         : std_logic;
     signal  low_scale_n     : std_logic;
-    signal  Mapper0_ack     : std_logic;
     signal  safe_mode       : std_logic := '0';
     signal  ff_dip_req      : std_logic_vector(  7 downto 0 ) := "10000011";        -- overwrites any startup errors with the most common settings
     signal  ff_dip_ack      : std_logic_vector(  7 downto 0 );
@@ -671,7 +667,6 @@ architecture RTL of emsx_top is
     signal  odd_line_s      : std_logic := '0';
     signal  Slot1Mode       : std_logic;
     signal  Slot2Mode       : std_logic_vector(  1 downto 0 );
-    signal  iSlt0_1         : std_logic := '0';                                     -- '0': disable Slot0-1 '1': enable Slot0-1
     alias   FullRAM         : std_logic is Mapper_ack;                              -- '0': 2048 KB RAM     '1': 4096 KB RAM
     alias   MmcMode         : std_logic is MegaSD_ack;                              -- '0': disable SD/MMC  '1': enable SD/MMC
 
@@ -732,7 +727,6 @@ architecture RTL of emsx_top is
 
     -- Slot decode signals
     signal  iSltBot         : std_logic;
-    signal  iSltMap0        : std_logic := '0';
     signal  iSltMap         : std_logic;
     signal  jSltMem         : std_logic;
     signal  iSltScc1        : std_logic;
@@ -1606,7 +1600,7 @@ begin
                 dlydbi <= KanDbi;
             elsif( mem = '0' and adr(  7 downto 1 ) = "1101100" )then                                       -- Kanji-data (JIS1 only)
                 dlydbi <= KanDbi;
-            elsif( mem = '0' and adr(  7 downto 2 ) = "111111" and (FullRAM or iSlt0_1) = '1' )then         -- Memory-mapper 4096 KB | Extra-mapper 4096 KB
+            elsif( mem = '0' and adr(  7 downto 2 ) = "111111" and FullRAM = '1' )then                      -- Memory-mapper 4096 KB
                 dlydbi <= MapDbi;
             elsif( mem = '0' and adr(  7 downto 2 ) = "111111" )then                                        -- Memory-mapper 2048 KB
                 dlydbi <= "1" & MapDbi(  6 downto 0 );
@@ -1671,7 +1665,7 @@ begin
                 else                                                    -- disable SD/MMC drive
                     jSltMem <= '0';
                 end if;
-            elsif( mem = '1' and ((iSltMap0 or iSltMap or rom_main or rom_opll or rom_extd or rom_xbas or rom_free or iSltLin1 or iSltLin2) = '1') )then
+            elsif( mem = '1' and ((iSltMap or rom_main or rom_opll or rom_extd or rom_xbas or rom_free or iSltLin1 or iSltLin2) = '1') )then
                 jSltMem <= '1';
             else
                 jSltMem <= '0';
@@ -1877,8 +1871,6 @@ begin
     -- Slot0-X
     rom_main    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(0) and (w_page_dec(0) or w_page_dec(1))) = '1'                                 )else   -- 0-0 (0000-7FFFh)    32 KB  MSX2P   .ROM / MSXTR   .ROM
                     '0';
-    iSltMap0    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(1) and iSlt0_1 ) = '1' and adr /= X"FFFF"                                      )else   -- 0-1 (0000-FFFEh)  4096 KB  Extra-Mapper
-                    '0';
     rom_opll    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(2) and w_page_dec(1)) = '1'                                                    )else   -- 0-2 (4000-7FFFh)    16 KB  MSX2PMUS.ROM / MSXTRMUS.ROM
                     '0';
     rom_free    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(3) and w_page_dec(1)) = '1'                                                    )else   -- 0-3 (4000-7FFFh)    16 KB  FREE16KB.ROM / MSXTROPT.ROM
@@ -1919,7 +1911,7 @@ begin
     KanReq      <=  req when( mem = '0' and adr(7 downto 2) = "110110"                                                  )else '0';  -- I/O:D8-DBh / Kanji-data
     RomReq      <=  req when( (rom_main or rom_opll or rom_extd or rom_xbas or rom_free or iSltLin1 or iSltLin2) = '1'  )else '0';
     MapReq      <=  req when( mem = '0' and adr(7 downto 2) = "111111"                                                  )else       -- I/O:FC-FFh / Memory-mapper
-                    req when( iSltMap0 = '1' or iSltMap  = '1'                                                          )else '0';  -- MEM:       / Extra-mapper, Memory-mapper
+                    req when( iSltMap  = '1'                                                          )else '0';  -- MEM:       / Memory-mapper
     Scc1Req     <=  req when( iSltScc1 = '1'                                                                            )else '0';  -- MEM:       / ESE-SCC1
     Scc2Req     <=  req when( iSltScc2 = '1'                                                                            )else '0';  -- MEM:       / ESE-SCC2
     ErmReq      <=  req when( iSltErm  = '1'                                                                            )else '0';  -- MEM:       / ESE-RAM, MegaSD
@@ -2246,8 +2238,7 @@ begin
     -- Memo: SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
     --       SdrBa ( 1 downto  0) <= CpuAdr(22 downto 21);
     -----------------------------------------------------------------
-    CpuAdr(24 downto 20) <= "01" & "0"  & MapAdr(21 downto 20)              when( iSltMap0 = '1' and iSlt0_1 = '1' )else        -- [A+B]2xxxxx => 4096 KB Extra-Mapper(RAM)
-                            "00" & "0"  & MapAdr(21 downto 20)              when( iSltMap  = '1' and FullRAM = '1' )else        -- [A+B]0xxxxx => 4096 KB Mapper(RAM)
+    CpuAdr(24 downto 20) <= "00" & "0"  & MapAdr(21 downto 20)              when( iSltMap  = '1' and FullRAM = '1' )else        -- [A+B]0xxxxx => 4096 KB Mapper(RAM)
                             "00" & "00" & MapAdr(20)                        when( iSltMap  = '1' )else                          -- [ A ]0xxxxx => 2048 KB Mapper(RAM)
                             "00" & "100"                                    when( iSltLin2 = '1' )else                          -- [ C ]0xxxxx =>   64 KB Linear over ESE-SCC2(L) / ESE-SCC2-SMN(L)
                             "0" & Scc2Adr(21) & "10" & Scc2Adr(20)          when( iSltScc2 = '1' )else                          -- [ C ]0xxxxx => 4096 KB ESE-SCC2(L) + ESE-SCC2(H)
@@ -2255,7 +2246,7 @@ begin
                             "01" & "10" & Scc1Adr(20)                       when( iSltScc1 = '1' )else                          -- [ C ]2xxxxx => 2048 KB ESE-SCC1
                             "00" & "110";                                                                                       -- [ D ]0xxxxx => 1024 KB ESE-RAM
 
-    CpuAdr(19 downto  0) <= MapAdr(19 downto  0)                            when( iSltMap0 = '1' or iSltMap  = '1' )else        -- [A+B]200000-3FFFFF (4096 KB) Internal Slot0-1
+    CpuAdr(19 downto  0) <= MapAdr(19 downto  0)                            when( iSltMap  = '1' )else
                                                                                                                                 -- [A+B]000000-1FFFFF (4096 KB) Internal Slot3-0
                             "0000"   & adr(15 downto  0)                    when( iSltLin1 = '1' or iSltLin2 = '1' )else        -- [ C ]000000-00FFFF (  64 KB) Internal Slot2 Linear
                                                                                                                                 -- [ C ]200000-20FFFF (  64 KB) Internal Slot1 Linear
@@ -2292,7 +2283,6 @@ begin
                         (Scc1Wrt and iSltScc1 ) or
                         (Scc2Wrt and iSltScc2 ) or
                         (ErmWrt  and iSltErm  ) or
-                        (MapWrt  and iSltMap0 ) or
                         (MapWrt  and iSltMap  )));
 
     process( memclk )
@@ -2447,14 +2437,6 @@ begin
                 when others =>
                     null;
             end case;
-        end if;
-    end process;
-
-    -- SDRAM constraints
-    process( memclk )
-    begin
-        if( memclk'event and memclk = '1' )then
-            iSlt0_1 <= Mapper0_ack;
         end if;
     end process;
 
@@ -2767,7 +2749,6 @@ begin
             btn_scan        => '1'              ,
             vga_scanlines   => vga_scanlines    ,
             bios_reload_ack => bios_reload_ack  ,
-            Mapper0_req     => Mapper0_req      ,
 
             xmr_ena         => xmr_ena          ,
             OFFSET_Y        => OFFSET_Y         ,
@@ -2775,7 +2756,6 @@ begin
             spMaxSpr        => spMaxSpr         ,
             vga_int_field   => vga_int_field    ,
             low_scale_n     => low_scale_n      ,
-            Mapper0_ack     => Mapper0_ack      ,
             safe_mode       => safe_mode        ,
             portF2_ena      => portF2_ena       ,
 

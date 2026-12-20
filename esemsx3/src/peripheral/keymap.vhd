@@ -76,7 +76,7 @@ use ieee.std_logic_unsigned.all;
 entity keymap is
   generic(
     use_fpga_pin17      : std_logic := '1';
-    blt_key_layout      : std_logic := '1'
+    blt_key_layout      : std_logic := '0'
   );
   port (
     adr : in std_logic_vector(10 downto 0);
