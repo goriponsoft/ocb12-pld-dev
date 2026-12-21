@@ -432,7 +432,9 @@ architecture RTL of emsx_top is
             wavr        : out   std_logic_vector( 14 downto 0 );
 
             -- Extended MegaROM Reading                                 -- Added by KdL, 2024/Feb/03rd
-            xmr_ena     : in    std_logic
+            xmr_ena     : in    std_logic;
+
+            mmio_req    : out   std_logic       -- Mapped I/O access (bank/mode registers and wave memory)
         );
     end component;
 
@@ -541,15 +543,12 @@ architecture RTL of emsx_top is
             OpllVol         : inout std_logic_vector(  2 downto 0 );            -- OPLL Volume
             SccVol          : inout std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
-            CustomSpeed     : inout std_logic_vector(  3 downto 0 );            -- Counter limiter of CPU wait control
-            tMegaSD         : inout std_logic;                                  -- Turbo on MegaSD access   :   3.58MHz to 5.37MHz auto selection
-            tPanaRedir      : inout std_logic;                                  -- tPana Redirection switch
             Mapper_req      : inout std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
             Mapper_ack      : out   std_logic;                                  -- Current Mapper state
             MegaSD_req      : inout std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
             MegaSD_ack      : out   std_logic;                                  -- Current MegaSD state
 
-            io41_id008_n    : inout std_logic;                                  -- $41 ID008 BIT-0 state    :   0=5.37MHz, 1=3.58MHz (write_n only)
+            io41_id008_clk  : inout std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
             swioKmap        : inout std_logic;                                  -- Keyboard layout selector
             CmtScro         : inout std_logic;                                  -- CMT state
             swioCmt         : inout std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
@@ -560,7 +559,6 @@ architecture RTL of emsx_top is
             Blink_ena       : inout std_logic;                                  -- MegaSD blink led enabler
 
             pseudoStereo    : inout std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
-            extclk3m        : inout std_logic;                                  -- External Clock 3.58MHz   :   0=No, 1=Yes
             ntsc_pal_type   : inout std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
             forced_v_mode   : inout std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
 
@@ -617,14 +615,11 @@ architecture RTL of emsx_top is
     alias   RstKeyLock      : std_logic is io43_id212(5);                           -- RESET_n lock does not work on Cyclone I machine slot pins without a hardware patch
     signal  io44_id212      : std_logic_vector(  7 downto 0 );
     alias   GreenLeds       : std_logic_vector(  7 downto 0 ) is io44_id212;
-    signal  CustomSpeed     : std_logic_vector(  3 downto 0 );
-    signal  tMegaSD         : std_logic;
-    signal  tPanaRedir      : std_logic;
     signal  Mapper_req      : std_logic;
     signal  Mapper_ack      : std_logic;
     signal  MegaSD_req      : std_logic;
     signal  MegaSD_ack      : std_logic;
-    signal  io41_id008_n    : std_logic;
+    signal  io41_id008_clk  : std_logic_vector(  1 downto 0 );
     signal  swioKmap        : std_logic;
     signal  CmtScro         : std_logic := '0';
     signal  swioCmt         : std_logic := '0';
@@ -634,7 +629,6 @@ architecture RTL of emsx_top is
     signal  RstReq_sta      : std_logic;
     signal  Blink_ena       : std_logic;
     signal  pseudoStereo    : std_logic;
-    signal  extclk3m        : std_logic;
     signal  right_inverse   : std_logic;
     signal  centerYJK_R25_n : std_logic;
     signal  legacy_sel      : std_logic;
@@ -668,16 +662,14 @@ architecture RTL of emsx_top is
     alias   MmcMode         : std_logic is MegaSD_ack;                              -- '0': disable SD/MMC  '1': enable SD/MMC
 
     -- Clock, Reset control signals
+    constant BOOT_CLK       : std_logic_vector(  1 downto 0 ) := "00";              -- CPU clock while IPL-ROM is running : "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
     signal  clk21m          : std_logic;
     signal  memclk          : std_logic;
     signal  cpuclk          : std_logic := '1';
     signal  clkena          : std_logic := '0';
     signal  clkdiv          : std_logic_vector(  1 downto 0 ) := "10";              -- sync at 5.37MHz
-    signal  ff_clksel       : std_logic;
-    signal  ff_clksel5m_n   : std_logic;
-    signal  hybridclk_n     : std_logic;
-    signal  hybstartcnt     : std_logic_vector(  2 downto 0 );
-    signal  hybtoutcnt      : std_logic_vector(  2 downto 0 );
+    signal  clk716          : std_logic;                                            -- 7.16MHz clock (21.48MHz / 3)
+    signal  ff_clksel_clk   : std_logic_vector(  1 downto 0 );                      -- selected CPU clock : "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
     signal  reset           : std_logic;
     signal  RstSeq          : std_logic_vector(  4 downto 0 ) := (others => '0');
     signal  FreeCounter     : std_logic_vector( 15 downto 0 ) := (others => '0');
@@ -726,6 +718,7 @@ architecture RTL of emsx_top is
     signal  iSltBot         : std_logic;
     signal  iSltMap         : std_logic;
     signal  jSltMem         : std_logic;
+    signal  MemNoWait       : std_logic;
     signal  iSltScc1        : std_logic;
     signal  jSltScc1        : std_logic;
     signal  iSltScc2        : std_logic;
@@ -767,6 +760,11 @@ architecture RTL of emsx_top is
     signal  EPC_OE          : std_logic;
     signal  EPC_DI          : std_logic;
     signal  EPC_DO          : std_logic;
+
+    -- Internal I/O decode signals (fixed waits are inserted on external I/O only)
+    signal  IntIoReq        : std_logic;
+    signal  EspReq          : std_logic;
+    signal  MidiReq         : std_logic;
 
     -- Mapper RAM signals
     signal  MapReq          : std_logic;
@@ -871,6 +869,9 @@ architecture RTL of emsx_top is
     signal  Scc2AmpL        : std_logic_vector( 14 downto 0 );
 
     signal  Scc1Type        : std_logic_vector(  1 downto 0 );
+    signal  Scc1Mmio        : std_logic;
+    signal  Scc2Mmio        : std_logic;
+    signal  SccMmio         : std_logic;
 
     -- OPLL signals
     signal  OpllReq         : std_logic;
@@ -1035,52 +1036,6 @@ begin
         end if;
     end process;
 
-    -- hybrid clock start counter
-    process( reset, clk21m )
-    begin
-        if( reset = '1' )then
-            hybstartcnt <= (others => '0');
-        elsif( clk21m'event and clk21m = '1' )then
-            if( ff_clk21m_cnt( 16 downto 0 ) = "00000000000000000" )then
-                if( MmcEna = '0' )then
-                    hybstartcnt <= "111";                                               -- begin after 48ms
-                elsif( hybstartcnt /= "000" )then
-                    hybstartcnt <= hybstartcnt - 1;
-                end if;
-            end if;
-        end if;
-    end process;
-
-    -- hybrid clock timeout counter
-    process( reset, clk21m )
-    begin
-        if( reset = '1' )then
-            hybtoutcnt <= (others => '0');
-        elsif( clk21m'event and clk21m = '1' )then
-            if( hybstartcnt = "000" or hybtoutcnt /= "000" )then
-                if( MmcEna = '1' )then
-                    hybtoutcnt <= "111";                                                -- timeout after 96ms
-                elsif( ff_clk21m_cnt( 17 downto 0 ) = "000000000000000000" )then
-                    hybtoutcnt <= hybtoutcnt - 1;
-                end if;
-            end if;
-        end if;
-    end process;
-
-    -- hybrid clock enabler
-    process( reset, clk21m )
-    begin
-        if( reset = '1' )then
-            hybridclk_n <= '1';
-        elsif( clk21m'event and clk21m = '1' )then
-            if( hybtoutcnt = "000" )then
-                hybridclk_n <= '1';
-            else
-                hybridclk_n <= not tMegaSD;
-            end if;
-        end if;
-    end process;
-
     -- logo speed limiter
     process( reset, clk21m )
     begin
@@ -1108,25 +1063,20 @@ begin
     process( clk21m )
     begin
         if( clk21m'event and clk21m = '0' )then
-            if( cpuclk = '0' and clkdiv = "00" and wait_n_s = '0' )then
+            if( cpuclk = '0' and clkdiv = "00" and clkdiv3 = "00" and wait_n_s = '0' )then
                 case logo_timeout is
-                    when "00" =>                                                        -- ultra-fast boot : 8.06MHz when IPL-ROM is running
-                        ff_clksel5m_n       <=  '1';                                    -- set 8.06MHz
-                        ff_clksel           <=  '1';
+                    when "00" =>                                                        -- ultra-fast boot : BOOT_CLK when IPL-ROM is running
+                        ff_clksel_clk       <=  BOOT_CLK;
                     when "01" =>                                                        -- logo speed limiter : 3.58MHz for 3800ms after startup
-                        ff_clksel5m_n       <=  '1';                                    -- set 3.58MHz
-                        ff_clksel           <=  '0';
-                    when "10" =>                                                        -- reduce 8.06MHz to 5.37MHz for 1000ms : helps to recognize some cartridges
-                        ff_clksel5m_n       <=  not io42_id212(0);                      -- set 5.37MHz otherwise stay at 3.58MHz
-                        ff_clksel           <=  '0';
-                    when others =>
-                        if( io42_id212(0) = '0' )then                                   -- hybrid clock enabled : 3.58MHz to 5.37MHz + VDP fast mode, if mmcena = '1'
-                            ff_clksel5m_n   <=  io41_id008_n    and hybridclk_n;
-                            ff_clksel       <=  io42_id212(0)   and hybridclk_n;
-                        else                                                            -- hybrid clock disabled
-                            ff_clksel5m_n   <=  io41_id008_n;
-                            ff_clksel       <=  io42_id212(0);
+                        ff_clksel_clk       <=  "11";                                  -- set 3.58MHz
+                    when "10" =>                                                        -- reduce the fast clocks to 5.37MHz for 1000ms : helps to recognize some cartridges
+                        if( io41_id008_clk(1) = '0' )then                               -- 7.16MHz or 10.74MHz is selected
+                            ff_clksel_clk   <=  "10";                                   -- set 5.37MHz
+                        else
+                            ff_clksel_clk   <=  "11";                                   -- stay at 3.58MHz
                         end if;
+                    when others =>
+                        ff_clksel_clk       <=  io41_id008_clk;
                 end case;
             end if;
         end if;
@@ -1144,18 +1094,20 @@ begin
         end if;
     end process;
 
+    -- CPUCLK : 7.16MHz = 21.48MHz / 3 (state decode of the clkdiv3 counter, high for 2 cycles and low for 1 cycle)
+    clk716  <=  '0'         when( clkdiv3 = "00" )else '1';
+
     -- cpu clock assignment
     iCpuClk <=  '1'         when( power_on_reset = '0' )else
                 rtcclk      when( reset = '1' )else                                     --  3.58MHz
-                clkdiv(0)   when( ff_clksel = '1' )else                                 -- 10.74MHz
-                clkdiv(1)   when( ff_clksel5m_n = '0' )else                             --  5.37MHz
+                clkdiv(0)   when( ff_clksel_clk = "00" )else                            -- 10.74MHz
+                clk716      when( ff_clksel_clk = "01" )else                            --  7.16MHz
+                clkdiv(1)   when( ff_clksel_clk = "10" )else                            --  5.37MHz
                 cpuclk;                                                                 --  3.58MHz
 
-    -- clock assignment for external slots
+    -- clock assignment for external slots (always 3.58MHz, the cartridge safeguard is always On)
     pCpuClk <=  '1'         when( power_on_reset = '0' )else
                 rtcclk      when( reset = '1' )else                                     --  3.58MHz
-                clkdiv(0)   when( extclk3m = '0' and ff_clksel = '1' )else              -- 10.74MHz
-                clkdiv(1)   when( extclk3m = '0' and ff_clksel5m_n = '0' )else          --  5.37MHz
                 cpuclk;                                                                 --  3.58MHz
 
     ----------------------------------------------------------------
@@ -1493,23 +1445,29 @@ begin
         elsif( iCpuClk'event and iCpuClk = '1' )then
 
             if( pSltMerq_n = '0' and jSltMerq_n = '1' )then
-                if( ff_clksel = '1' )then
-                    if( ff_ldbios_n = '0' )then
-                        count := "0010";                                -- 8.06MHz (simulated)
-                    else
-                        count := CustomSpeed;                           -- 4.10MHz up to 8.06MHz (simulated)
+                if( MemNoWait = '0' or CpuRfsh_n = '0' )then            -- external slots, internal mapped I/O and refresh cycles
+                    if( ff_clksel_clk = "10" )then
+                        count := "0010";                                -- 5.37MHz  : 5T in total, the 3.58MHz access time is kept
+                    elsif( ff_clksel_clk = "01" )then
+                        count := "0011";                                -- 7.16MHz  : 6T in total, the 3.58MHz access time is kept
+                    elsif( ff_clksel_clk = "00" )then
+                        count := "0110";                                -- 10.74MHz : 9T in total, the 3.58MHz access time is kept
                     end if;
-                elsif( ff_clksel5m_n = '0' and (iSltScc1 = '1' or iSltScc2 = '1') )then
-                    count := "0001";
+                else                                                    -- internal SDRAM : only this count stretches WAIT_n for the SDRAM round trip
+                    if( ff_clksel_clk = "01" )then
+                        count := "0001";                                -- 7.16MHz  : 4T in total, matches the proven total time at 5.37MHz
+                    elsif( ff_clksel_clk = "00" )then
+                        count := "0010";                                -- 10.74MHz : 5T in total, matches the proven total time of the Custom mode
+                    end if;
                 end if;
             elsif( pSltIorq_n = '0' and jSltIorq_n = '1' )then          -- wait for external bus
-                if( ff_clksel = '1' )then
-                    count := "0110";                                    -- "0011" = original value, "0110" = better reading the pull-up states at 10.74MHz
-                elsif( ff_clksel5m_n = '0' )then
-                    if( extclk3m = '0' )then
-                        count := "0010";                                -- "0010" = calibrated to minimize artifacts in Gradius 2 Enhanced at 5.37MHz
-                    else
-                        count := "0110";                                -- "0110" = calibrated to properly access the ADPCM unit (NMS-1205) with async 5.37MHz
+                if( IntIoReq = '0' )then                                -- external I/O only (internal I/O is ack driven)
+                    if( ff_clksel_clk = "10" )then
+                        count := "0110";                                -- 5.37MHz  : calibrated to properly access the ADPCM unit (NMS-1205) with async clock
+                    elsif( ff_clksel_clk = "01" )then
+                        count := "1000";                                -- 7.16MHz  : same inserted wait time as 5.37MHz (count x period is kept)
+                    elsif( ff_clksel_clk = "00" )then
+                        count := "1100";                                -- 10.74MHz : same inserted wait time as 5.37MHz (count x period is kept)
                     end if;
                 end if;
             elsif( count /= "0000" )then                                -- countdown timer
@@ -1520,7 +1478,7 @@ begin
                 wait_n_s <= '0';
             elsif( count /= "0000" )then
                 wait_n_s <= '0';
-            elsif( (ff_clksel = '1' or ff_clksel5m_n = '0') and OpllReq = '1' and OpllAck = '0' )then
+            elsif( ff_clksel_clk /= "11" and OpllReq = '1' and OpllAck = '0' )then
                 wait_n_s <= '0';
             elsif( ErmReq = '1' and adr(15 downto 13) = "010" and MmcAct = '1' )then
                 wait_n_s <= '0';
@@ -1671,6 +1629,12 @@ begin
         end if;
 
     end process;
+
+    -- internal SCC mapped I/O access (bank/mode registers and wave memory of ESE-SCC1 / ESE-SCC2)
+    SccMmio     <=  (iSltScc1 and Scc1Mmio) or (iSltScc2 and Scc2Mmio);
+
+    -- memory accesses completed by the SDRAM handshake take no fixed wait count
+    MemNoWait   <=  jSltMem or ((iSltScc1 or iSltScc2) and not SccMmio);
 
     -- access request, CPU > Components
     req     <=  '1'         when( ((iSltMerq_n = '0') or (iSltIorq_n = '0')) and
@@ -1912,6 +1876,9 @@ begin
     swio_req    <=  req when( mem = '0' and adr(7 downto 4) = "0100"                                                    )else '0';  -- I/O:40-4Fh / Switched I/O ports
     portF2_req  <=  req when( mem = '0' and adr(7 downto 0) = "11110010" and portF2_ena = '1' and use_wifi_g            )else '0';  -- I/O:F2h    / F2 Device (ESP8266 BIOS)
     portF4_req  <=  req when( mem = '0' and adr(7 downto 0) = "11110100"                                                )else '0';  -- I/O:F4h    / F4 Device
+    EspReq      <=  req when( mem = '0' and adr(7 downto 1) = "0000011" and use_wifi_g                                    )else '0';  -- I/O:06-07h / ESP
+    MidiReq     <=  req when( mem = '0' and adr(7 downto 0) = "11101001" and use_midi_g                                   )else '0';  -- I/O:E9h    / MIDI
+    IntIoReq    <=  VdpReq or PsgReq or PpiReq or OpllReq or KanReq or RtcReq or MapReq or swio_req or portF2_req or portF4_req or EspReq or MidiReq;
 
     BusDir  <=  '1' when( pSltAdr(7 downto 2) = "100110"                                        )else   -- I/O:98-9Bh / VDP (V9938/V9958)
                 '1' when( pSltAdr(7 downto 2) = "101000"                                        )else   -- I/O:A0-A3h / PSG (AY-3-8910)
@@ -2639,19 +2606,19 @@ begin
 
     U31_1 : megaram
         port map(clk21m, reset, clkena, Scc1Req, Scc1Ack, wrt, adr, Scc1Dbi, dbo,
-                        Scc1Ram, Scc1Wrt, Scc1Adr, RamDbi, open, Scc1Type, Scc1AmpL, open, '0');
+                        Scc1Ram, Scc1Wrt, Scc1Adr, RamDbi, open, Scc1Type, Scc1AmpL, open, '0', Scc1Mmio);
 
     Scc1Type <= Slot1Mode & "0";
 
     U31_2 : megaram
         port map(clk21m, reset, clkena, Scc2Req, Scc2Ack, wrt, adr, Scc2Dbi, dbo,
-                        Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, xmr_ena);
+                        Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, xmr_ena, Scc2Mmio);
 
     U32 : eseopll
         port map(clk21m, reset, clkena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
 
     -- OPLL wait enabler
-    OpllEnaWait <= ff_clksel xnor ff_clksel5m_n;
+    OpllEnaWait <= '0' when( ff_clksel_clk = "11" )else '1';
 
     -- sound output lowpass filter (sccic)
     u_interpo : interpo
@@ -2710,15 +2677,12 @@ begin
             OpllVol         => OpllVol          ,
             SccVol          => SccVol           ,
 
-            CustomSpeed     => CustomSpeed      ,
-            tMegaSD         => tMegaSD          ,
-            tPanaRedir      => tPanaRedir       ,
             Mapper_req      => Mapper_req       ,
             Mapper_ack      => Mapper_ack       ,
             MegaSD_req      => MegaSD_req       ,
             MegaSD_ack      => MegaSD_ack       ,
 
-            io41_id008_n    => io41_id008_n     ,
+            io41_id008_clk  => io41_id008_clk   ,
             swioKmap        => swioKmap         ,
             CmtScro         => CmtScro          ,
             swioCmt         => swioCmt          ,
@@ -2729,7 +2693,6 @@ begin
             Blink_ena       => Blink_ena        ,
 
             pseudoStereo    => pseudoStereo     ,
-            extclk3m        => extclk3m         ,
             ntsc_pal_type   => ntsc_pal_type    ,
             forced_v_mode   => forced_v_mode    ,
 

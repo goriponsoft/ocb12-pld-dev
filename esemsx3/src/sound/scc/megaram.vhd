@@ -62,7 +62,9 @@ entity megaram is
         wavr        : out   std_logic_vector(14 downto 0);
 
         -- Extended MegaROM Reading                             -- Added by KdL, 2024/Feb/03rd
-        xmr_ena     : in    std_logic
+        xmr_ena     : in    std_logic;
+
+        mmio_req    : out   std_logic       -- Mapped I/O access (bank/mode registers and wave memory)
     );
 end megaram;
 
@@ -139,6 +141,9 @@ begin
     RamReq  <=  req     when( SccSel = "01" )else
                 '0';
     RamWrt  <=  wrt;
+
+    -- Mapped I/O request : bank/mode register access (SccSel = "00") and wave memory access (SccSel = "1-")
+    mmio_req    <=  '1' when( SccSel = "00" or SccSel(1) = '1' )else '0';
 
     -- [R/W] 2048 KB bank indexing $00~$FF = SCC+
     -- [R/W] 1024 KB bank indexing $00~$7F = ASC8K(L)

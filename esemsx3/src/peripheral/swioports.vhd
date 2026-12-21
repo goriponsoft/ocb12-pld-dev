@@ -63,15 +63,12 @@ entity switched_io_ports is
         OpllVol         : inout std_logic_vector(  2 downto 0 );            -- OPLL Volume
         SccVol          : inout std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
-        CustomSpeed     : inout std_logic_vector(  3 downto 0 );            -- Counter limiter of CPU wait control
-        tMegaSD         : inout std_logic;                                  -- Turbo on MegaSD access   :   3.58MHz to 5.37MHz auto selection
-        tPanaRedir      : inout std_logic;                                  -- tPana Redirection switch
         Mapper_req      : inout std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
         Mapper_ack      : out   std_logic;                                  -- Current Mapper state
         MegaSD_req      : inout std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
         MegaSD_ack      : out   std_logic;                                  -- Current MegaSD state
 
-        io41_id008_n    : inout std_logic;                                  -- $41 ID008 BIT-0 state    :   0=5.37MHz, 1=3.58MHz (write_n only)
+        io41_id008_clk  : inout std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
         swioKmap        : inout std_logic;                                  -- Keyboard layout selector
         CmtScro         : inout std_logic;                                  -- CMT state
         swioCmt         : inout std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
@@ -82,7 +79,6 @@ entity switched_io_ports is
         Blink_ena       : inout std_logic;                                  -- MegaSD blink led enabler
 
         pseudoStereo    : inout std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
-        extclk3m        : inout std_logic;                                  -- External Clock 3.58MHz   :   0=No, 1=Yes
         ntsc_pal_type   : inout std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
         forced_v_mode   : inout std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
 
@@ -134,6 +130,8 @@ architecture RTL of switched_io_ports is
     signal  swio_ack        : std_logic;
     signal  LastRst_ack     : std_logic;                                    -- Last Reset ack           :   0=Cold Reset ack, 1=Warm Reset ack
     signal  prev_scan       : std_logic_vector(  1 downto 0 ) := "11";
+    signal  Turbo_sta       : std_logic;                                    -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
+    signal  DipTurboClk     : std_logic_vector(  1 downto 0 );              -- Boot time clock          :   DIP_TURBO_CLK if DIP-SW1 is On, 3.58MHz if Off
 
     -- Machine Type ID (0-15) : 0=1chipMSX, 1=Zemmix Neo / SX-1 and related, 2=SM-X (regular) / MC2P, 3=SX-2, 4=SM-X Mini / SM-X HB / u2-SX, 5=DE0CV+DEOCM, 6=SX-E / SX-Lite, 7-15=Unknown
     constant MachineID  : std_logic_vector(  3 downto 0 ) :=     "0000";    -- 0
@@ -145,13 +143,16 @@ architecture RTL of switched_io_ports is
     -- Switched I/O Ports revision number (0-31)                            -- Switched I/O ports Revision 0 ~ 31
     constant swioRevNr  : std_logic_vector(  4 downto 0 ) :=    "01100";    -- 12
 
+    -- CPU clock selected by DIP-SW1 (Turbo) at Cold Reset                  -- "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
+    constant DIP_TURBO_CLK : std_logic_vector(  1 downto 0 ) :=    "00";    -- 10.74MHz (confirmed on real hardware)
+
 begin
     -- out assignment: 'ports $40-$4F'
             -- $40 => read_n/write
     dbi <=  io40_n
                 when( (adr(3 downto 0) = "0000") )else
-            -- $41 ID008 for compatibility => bit7-1 : read_n only, bit0 : read_n/write_n
-            "1111101" & io41_id008_n
+            -- $41 ID008 for compatibility => bit7-2 : read_n only, bit1-0 : read_n/write_n
+            "111110" & io41_id008_clk
                 when( (adr(3 downto 0) = "0001") and (io40_n = "11110111") )else
             -- $43 ID008 for compatibility => read_n only
             "00000000"
@@ -175,14 +176,14 @@ begin
             -- $46 ID212 [MSB] any scc-i status & volume / opll status & volume [LSB] => read/write_n
             (not (SccVol(2) or SccVol(1) or SccVol(0))) & SccVol & (not (OpllVol(2) or OpllVol(1) or OpllVol(0))) & OpllVol
                 when( (adr(3 downto 0) = "0110") and (io40_n = "00101011") )else
-            -- $47 ID212 [MSB] megasd_req/mapper_req/vdpspeedmode/tpana_redir/turbo_megasd/custom_speed_lev(1-7) [LSB] => read only
-            MegaSD_req & Mapper_req & '0' & tPanaRedir & tMegaSD & ("001" - CustomSpeed(2 downto 0))
+            -- $47 ID212 [MSB] megasd_req/mapper_req/vdpspeedmode/(deleted)/(deleted)/(deleted) [LSB] => read only
+            MegaSD_req & Mapper_req & '0' & '0' & '0' & "000"
                 when( (adr(3 downto 0) = "0111") and (io40_n = "00101011") )else
             -- $48 ID212 states as below => read only
-            Blink_ena & RstReq_sta & LastRst_ack & Red_sta & LightsMode & CmtScro & swioKmap & not io41_id008_n
+            Blink_ena & RstReq_sta & LastRst_ack & Red_sta & LightsMode & CmtScro & swioKmap & Turbo_sta
                 when( (adr(3 downto 0) = "1000") and (io40_n = "00101011") )else
             -- $49 ID212 states as below => read only
-            forced_v_mode & ntsc_pal_type & MachineID & extclk3m & pseudoStereo
+            forced_v_mode & ntsc_pal_type & MachineID & '1' & pseudoStereo
                 when( (adr(3 downto 0) = "1001") and (io40_n = "00101011") )else
             -- $4A ID212 states as below => read only
             iSlt2_linear & iSlt1_linear & legacy_sel & not centerYJK_R25_n & "000" & right_inverse
@@ -212,6 +213,9 @@ begin
 
     ack <=  swio_ack;
 
+    Turbo_sta   <=  '0' when( io41_id008_clk = "11" )else '1';              -- '1' on any clock faster than 3.58MHz
+    DipTurboClk <=  DIP_TURBO_CLK when( ff_dip_req(0) = '1' )else "11";     -- DIP-SW1 sets the boot time clock only
+
 --  =============================================================================================================
     DefKmap     <=  '1';                        -- Default Keyboard     0=Japanese Layout   1=Non-Japanese Layout
 --  =============================================================================================================
@@ -237,23 +241,18 @@ begin
                     MstrVol         <=  "000";              -- Default Master Volume
                     OpllVol         <=  "100";              -- Default OPLL Volume
                     SccVol          <=  "100";              -- Default SCC-I Volume
-                    CustomSpeed     <=  "0010";             -- Custom Speed #7 (aka "Turbo 10MHz")
-                    tMegaSD         <=  '1';                -- Turbo MegaSD
-                    tPanaRedir      <=  '0';                -- tPana Redirection is Off
                     Mapper_req      <=  ff_dip_req(6);      -- Set Mapper state to DIP-SW7 state
                     Mapper_ack      <=  ff_dip_req(6);      -- Prevent system crash using DIP-SW7
                     MegaSD_req      <=  ff_dip_req(7);      -- Set MegaSD state to DIP-SW8 state
                     MegaSD_ack      <=  ff_dip_req(7);      -- Prevent system crash using DIP-SW8
-                    io41_id008_n    <=  '1';                -- CPU Clock is 3.58MHz
+                    io41_id008_clk  <=  DipTurboClk;        -- CPU Clock is set by DIP-SW1 (Turbo)
                     swioKmap        <=  DefKmap;            -- Keyboard Layout to Default
                     swioCmt         <=  '0';                -- CMT is Off
                     LightsMode      <=  '0';                -- Lights Mode is Auto
-                    Red_sta         <=  not io41_id008_n;   -- Red Led is Turbo 5.37MHz
                     LastRst_sta     <=  '0';                -- F4 Cold Reset state
                     LastRst_ack     <=  '0';                -- Cold Reset ack
                     Blink_ena       <=  '1';                -- MegaSD Blink is On
                     pseudoStereo    <=  '0';                -- Pseudo-Stereo is Off
-                    extclk3m        <=  '0';                -- External Clock is equal to CPU Clock
                     ntsc_pal_type   <=  '1';                -- NTSC/PAL Type is Auto
                     forced_v_mode   <=  '0';                -- Manual NTSC/PAL is NTSC
                     right_inverse   <=  '0';                -- Right Inverse Audio is Off
@@ -296,21 +295,10 @@ begin
                     end if;
                     -- in assignment: 'Red State'
                     if( LightsMode = '0')then
-                        Red_sta     <=  not io41_id008_n;
+                        Red_sta     <=  Turbo_sta;                              -- Red Led is On on any Turbo clock
                     end if;
                     -- in assignment: 'DIP-SW'
-                    if( ff_dip_req(0) /= ff_dip_ack(0) )then                    -- DIP-SW1      is  TURBO state
-                        if( io43_id212(0) = '0' )then                           -- BIT[0]=0     of  Lock Mask
-                            if( extclk3m = '0' )then
-                                io41_id008_n    <=  '1';                        -- 5.37MHz      is  Off
-                                io42_id212(0)   <=  ff_dip_req(0);              -- 3.58MHz      or  Custom Speed
-                            else
-                                io41_id008_n    <=  not ff_dip_req(0);          -- 3.58MHz      or  5.37MHz
-                                io42_id212(0)   <=  '0';
-                            end if;
-                            ff_dip_ack(0)   <=  ff_dip_req(0);
-                        end if;
-                    end if;
+                    -- DIP-SW1      is  TURBO state (read at Cold Reset only, no runtime tracking)
                     if( ff_dip_req(1) /= ff_dip_ack(1) )then                    -- DIP-SW2      is  No function (deleted on this machine)
                         if( io43_id212(1) = '0' )then                           -- BIT[1]=0     of  Lock Mask
                             io42_id212(1)   <=  ff_dip_req(1);
@@ -378,22 +366,7 @@ begin
                                 end if;
                             end if;
                         end if;
-                        if( io43_id212(0) = '0' and Fkeys(6) = '0' )then        -- BIT[0]=0     of  Lock Mask   +   LCTRL key   is Off
-                            if( Fkeys(0) /= vFKeys(0) )then                     -- F12          is  TURBO selector
-                                if( io41_id008_n = '1' and io42_id212(0) = '0' )then
-                                    io41_id008_n    <=  '0';                    -- 3.58MHz      >>  5.37MHz
-                                elsif( io41_id008_n = '0' and io42_id212(0) = '0' )then
-                                    if( extclk3m = '0' )then                    -- Off          is  Triple Step
-                                        io41_id008_n    <=  '1';
-                                        io42_id212(0)   <=  '1';                -- 5.37MHz      >>  Custom Speed
-                                    else                                        -- On           is  Double Step (cartridge safeguard mode)
-                                        io41_id008_n    <=  '1';                -- 5.37MHz      >>  3.58MHz
-                                    end if;
-                                else
-                                    io42_id212(0)   <=  '0';                    -- Custom Speed >>  3.58MHz
-                                end if;
-                            end if;
-                        end if;
+                        -- F12 is not assigned : the CPU clock is set by DIP-SW1 at boot time and by the $41 ID008 write
                         if( io43_id212(1) = '0' )then                           -- BIT[1]=0     of  Lock Mask
                             if( ff_Reso /= Reso )then                           -- PRTSCR       is  DISPLAY selector (next)
                                 case display_mode_req(1 downto 0) is
@@ -504,15 +477,9 @@ begin
                             when others     =>  io40_n  <=  "11111111";         -- invalid ID
                         end case;
                     end if;
-                    -- in assignment: 'Port $41 ID008 BIT[0] [Turbo 5.37MHz]' (write_n only)
+                    -- in assignment: 'Port $41 ID008 BIT[1-0] [CPU Clock select]' (write_n only)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0001")  and (io40_n = "11110111") )then
-                        if( tPanaRedir = '0' )then
-                            io41_id008_n    <=  dbo(0);                         -- 3.58MHz  >>      << 5.37MHz
-                            io42_id212(0)   <=  '0';                            -- 5.37MHz  have priority over 3.58MHz
-                        else
-                            io41_id008_n    <=  '1';                            -- Custom Speed
-                            io42_id212(0)   <=  not dbo(0);
-                        end if;
+                        io41_id008_clk  <=  dbo(1 downto 0);                 -- "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
                     end if;
                     -- in assignment: 'Port $41 ID212 [Smart Commands]' (write only)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0001")  and (io40_n = "00101011") )then
@@ -522,47 +489,28 @@ begin
 --                          when "00000000" =>                                  -- Null Command $00 (reserved) (default/break code for IGX Smart Profile)
 --                              null;
                             -- SMART CODES  #001, #002
-                            when "00000001" =>                                  -- True 5.37MHz     via ID008 (default)
-                                tPanaRedir      <=  '0';
-                            when "00000010" =>                                  -- Custom Speed     via ID008
-                                tPanaRedir      <=  '1';
+                            when "00000001" | "00000010" =>                     -- Null Commands (deleted on this machine)
+                                null;
                             -- SMART CODES  #003, #004, #005, #006, #007, #008, #009, #010
                             when "00000011" =>                                  -- Standard         3.58MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '0';
-                            when "00000100" =>                                  -- Custom Speed #1  4.10MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "1000";
-                            when "00000101" =>                                  -- Custom Speed #2  4.48MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0111";
-                            when "00000110" =>                                  -- Custom Speed #3  4.90MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0110";
-                            when "00000111" =>                                  -- Custom Speed #4  5.39MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0101";
-                            when "00001000" =>                                  -- Custom Speed #5  6.10MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0100";
-                            when "00001001" =>                                  -- Custom Speed #6  6.96MHz
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0011";
-                            when "00001010" =>                                  -- Custom Speed #7  8.06MHz (default)
-                                io41_id008_n    <=  '1';
-                                io42_id212(0)   <=  '1';
-                                CustomSpeed     <=  "0010";
+                                io41_id008_clk  <=  "11";
+                            when "00000100" =>                                  -- Custom Speed #1  4.10MHz -> 3.58MHz (nearest step)
+                                io41_id008_clk  <=  "11";
+                            when "00000101" =>                                  -- Custom Speed #2  4.48MHz -> 5.37MHz (nearest step)
+                                io41_id008_clk  <=  "10";
+                            when "00000110" =>                                  -- Custom Speed #3  4.90MHz -> 5.37MHz (nearest step)
+                                io41_id008_clk  <=  "10";
+                            when "00000111" =>                                  -- Custom Speed #4  5.39MHz -> 5.37MHz (nearest step)
+                                io41_id008_clk  <=  "10";
+                            when "00001000" =>                                  -- Custom Speed #5  6.10MHz -> 5.37MHz (nearest step)
+                                io41_id008_clk  <=  "10";
+                            when "00001001" =>                                  -- Custom Speed #6  6.96MHz -> 7.16MHz (nearest step)
+                                io41_id008_clk  <=  "01";
+                            when "00001010" =>                                  -- Custom Speed #7  8.06MHz -> 7.16MHz (nearest step)
+                                io41_id008_clk  <=  "01";
                             -- SMART CODES  #011, #012
-                            when "00001011" =>                                  -- Turbo MegaSD     Off
-                                tMegaSD         <=  '0';
-                            when "00001100" =>                                  -- Turbo MegaSD     On  (default)
-                                tMegaSD         <=  '1';
+                            when "00001011" | "00001100" =>                     -- Null Commands (deleted on this machine)
+                                null;
                             -- SMART CODES  #013, #014, #015, #016, #017, #018, #19, #20
                             when "00001101" | "00001110" | "00001111" | "00010000"| "00010001"| "00010010" | "00010011"| "00010100" =>
                                 null;                                           -- Null Commands (deleted on this machine)
@@ -586,7 +534,7 @@ begin
                             when "00100000" =>                                  -- MegaSD Blink On  + DIP-SW8 State Off (default)
                                 Blink_ena       <=  '1';                        -- This mode have priority when Lights Mode is On
                             when "00100001" =>                                  -- Lights Mode      is  Auto (default)
-                                LightsMode      <=  '0';                        -- Red Led          is  Turbo 5.37MHz
+                                LightsMode      <=  '0';                        -- Red Led          is  Turbo clock state
                             when "00100010" =>                                  -- Lights Mode      is  On + Red Off
                                 LightsMode      <=  '1';
                                 Red_sta         <=  '0';
@@ -670,18 +618,11 @@ begin
                             when "00111110" =>                                  -- Pseudo Stereo On
                                 pseudoStereo    <=  '1';
                             -- SMART CODES  #063, #064
-                            when "00111111" =>                                  -- External Clock is CPU Clock (default)
-                                extclk3m        <=  '0';
-                            when "01000000" =>                                  -- External Clock 3.58MHz (compliant mode like a real MSX2+)
-                                extclk3m        <=  '1';
-                                if( io42_id212(0) = '1' )then
-                                    io41_id008_n    <=  '0';
-                                    io42_id212(0)   <=  '0';
-                                end if;
+                            when "00111111" | "01000000" =>                     -- Null Commands (deleted on this machine)
+                                null;
                             -- SMART CODE   #065
                             when "01000001" =>                                  -- Turbo Pana 5.37MHz (alternative mode)
-                                io41_id008_n    <=  '0';
-                                io42_id212(0)   <=  '0';
+                                io41_id008_clk  <=  "10";
                             -- SMART CODES  #066, #067
                             when "01000010" =>                                  -- Right Inverse Audio Off (default)
                                 right_inverse   <=  '0';
@@ -881,12 +822,7 @@ begin
                             when "11010101" =>                                  -- Restore Default Turbo Modes
                                 io42_id212(0)   <=  ff_dip_req(0);
                                 ff_dip_ack(0)   <=  ff_dip_req(0);
-                                CustomSpeed     <=  "0010";
-                                tMegaSD         <=  '1';
-                                tPanaRedir      <=  '0';
-                                io41_id008_n    <=  '1';
-                                Red_sta         <=  not io41_id008_n;
-                                extclk3m        <=  '0';
+                                io41_id008_clk  <=  DipTurboClk;
                             -- SMART CODES  #214, #215
                             when "11010110" =>                                  -- Centering YJK Modes/R25 Mask Off (default)
                                 centerYJK_R25_n <=  '1';
@@ -914,19 +850,14 @@ begin
                                 MstrVol                 <=  "000";
                                 OpllVol                 <=  "100";
                                 SccVol                  <=  "100";
-                                CustomSpeed             <=  "0010";
-                                tMegaSD                 <=  '1';
-                                tPanaRedir              <=  '0';
                                 Mapper_req              <=  ff_dip_req(6);
                                 MegaSD_req              <=  ff_dip_req(7);
-                                io41_id008_n            <=  '1';
+                                io41_id008_clk          <=  DipTurboClk;
                                 swioKmap                <=  DefKmap;
                                 swioCmt                 <=  '0';
                                 LightsMode              <=  '0';
-                                Red_sta                 <=  not io41_id008_n;
                                 Blink_ena               <=  '1';
                                 pseudoStereo            <=  '0';
-                                extclk3m                <=  '0';
                                 ntsc_pal_type           <=  '1';
                                 forced_v_mode           <=  '0';
                                 right_inverse           <=  '0';
@@ -958,8 +889,12 @@ begin
                     end if;
                     -- in assignment: 'Port $42 ID212 [Virtual DIP-SW]' (read/write_n, always unlocked)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0010")  and (io40_n = "00101011") )then
-                        io41_id008_n            <=  '1';                        -- Custom Speed takes priority over 5.37MHz
                         io42_id212(5 downto 0)  <=  not dbo(5 downto 0);        -- BIT[0-5]
+                        if( dbo(0) = '0' )then                                  -- Virtual DIP-SW1 On  is the Turbo clock
+                            io41_id008_clk      <=  DIP_TURBO_CLK;
+                        else                                                    -- Virtual DIP-SW1 Off is 3.58MHz
+                            io41_id008_clk      <=  "11";
+                        end if;
                         Mapper_req              <=  not dbo(6);                 -- BIT[6]
                         MegaSD_req              <=  not dbo(7);                 -- BIT[7]
                         iSlt1_linear            <=  '0';
