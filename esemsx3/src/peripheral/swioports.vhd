@@ -88,7 +88,6 @@ entity switched_io_ports is
         iSlt1_linear    : inout std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
         iSlt2_linear    : inout std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
 
-        btn_scan        : in    std_logic;                                  -- Scanlines button
         vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
 
         xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
@@ -103,11 +102,7 @@ entity switched_io_ports is
         ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
         ff_dip_ack      : inout std_logic_vector(  7 downto 0 );            -- DIP-SW acks
 
-        DefKmap         : inout std_logic;                                  -- Default keyboard layout  :   0=JP, 1=Non-JP (BR, ES, FR, IT, US, ...)
-
         ff_ldbios_n     : in    std_logic;                                  -- OCM-BIOS loading status
-        VDP_ID          : out   std_logic_vector(  4 downto 0 );            -- VDP ID 0 (V9938) or VDP ID 2 (V9958)
-        JIS2_ena        : inout std_logic;                                  -- JIS2 enabler             :   0=JIS1 only (BIOS 384 KB), 1=JIS1+JIS2 (BIOS 512 KB)
 
         Scro            : in    std_logic;
         ff_Scro         : in    std_logic;
@@ -129,7 +124,6 @@ architecture RTL of switched_io_ports is
 
     signal  swio_ack        : std_logic;
     signal  LastRst_ack     : std_logic;                                    -- Last Reset ack           :   0=Cold Reset ack, 1=Warm Reset ack
-    signal  prev_scan       : std_logic_vector(  1 downto 0 ) := "11";
     signal  Turbo_sta       : std_logic;                                    -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
     signal  DipTurboClk     : std_logic_vector(  1 downto 0 );              -- Boot time clock          :   DIP_TURBO_CLK if DIP-SW1 is On, 3.58MHz if Off
 
@@ -206,7 +200,7 @@ begin
             ocm_pld_xy
                 when( (adr(3 downto 0) = "1110") and (io40_n = "00101011") )else
             -- $4F ID212 [MSB] def_keyb_layout/ocm_pld_vers_z(v0~v3)/swioports_rev_nr(0-31) [LSB] => read only
-            DefKmap & ocm_pld_z & swioRevNr
+            '1' & ocm_pld_z & swioRevNr
                 when( (adr(3 downto 0) = "1111") and (io40_n = "00101011") )else
             -- not available
             "11111111";
@@ -216,14 +210,9 @@ begin
     Turbo_sta   <=  '0' when( io41_id008_clk = "11" )else '1';              -- '1' on any clock faster than 3.58MHz
     DipTurboClk <=  DIP_TURBO_CLK when( ff_dip_req(0) = '1' )else "11";     -- DIP-SW1 sets the boot time clock only
 
---  =============================================================================================================
-    DefKmap     <=  '1';                        -- Default Keyboard     0=Japanese Layout   1=Non-Japanese Layout
---  =============================================================================================================
-
     process( power_on_reset, clk21m )
     begin
         if( power_on_reset = '0' )then
-            VDP_ID <= "00010";                              -- Default VDP ID
             display_mode_req <= "00";
         elsif( clk21m'event and clk21m = '1' )then
             if( reset = '1' )then
@@ -246,7 +235,7 @@ begin
                     MegaSD_req      <=  ff_dip_req(7);      -- Set MegaSD state to DIP-SW8 state
                     MegaSD_ack      <=  ff_dip_req(7);      -- Prevent system crash using DIP-SW8
                     io41_id008_clk  <=  DipTurboClk;        -- CPU Clock is set by DIP-SW1 (Turbo)
-                    swioKmap        <=  DefKmap;            -- Keyboard Layout to Default
+                    swioKmap        <=  '1';                -- Keyboard Layout to Default
                     swioCmt         <=  '0';                -- CMT is Off
                     LightsMode      <=  '0';                -- Lights Mode is Auto
                     LastRst_sta     <=  '0';                -- F4 Cold Reset state
@@ -265,7 +254,6 @@ begin
                     spMaxSpr        <=  '0';                -- Sprite Limit is 4/8
                     vga_int_field   <=  '0';                -- VGA Interlace Single Field
                     safe_mode       <=  '0';                -- Safe Mode is Off
-                    JIS2_ena        <=  '1';                -- JIS2 is always enabled (fixed)
                     if( use_wifi_g )then
                         portF2_ena  <=  '1';                -- F2 Device is On
                     else
@@ -814,7 +802,7 @@ begin
                                 forced_v_mode   <=  '1';
                             -- SMART CODE   #211
                             when "11010011" =>                                  -- Restore Default Keyboard Layout
-                                swioKmap        <=  DefKmap;
+                                swioKmap        <=  '1';
                             -- SMART CODE   #212
                             when "11010100" =>                                  -- Null Command $D4 (reserved)
                                 null;
@@ -853,7 +841,7 @@ begin
                                 Mapper_req              <=  ff_dip_req(6);
                                 MegaSD_req              <=  ff_dip_req(7);
                                 io41_id008_clk          <=  DipTurboClk;
-                                swioKmap                <=  DefKmap;
+                                swioKmap                <=  '1';
                                 swioCmt                 <=  '0';
                                 LightsMode              <=  '0';
                                 Blink_ena               <=  '1';
@@ -917,12 +905,6 @@ begin
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0110")  and (io40_n = "00101011") )then
                         OpllVol             <=  not dbo(2 downto 0);
                         SccVol              <=  not dbo(6 downto 4);
-                    end if;
-                    -- in assignment: 'Scanlines button'
-                    if( btn_scan = '1' )then                                    -- Released
-                        prev_scan           <=  vga_scanlines;
-                    elsif( vga_scanlines = prev_scan )then                      -- Held down
-                        vga_scanlines       <=  vga_scanlines + 1;
                     end if;
                     -- in assignment: 'Full Reset combination'
                     if( full_reset_comb = '1' and io43_id212(5) = '0' )then

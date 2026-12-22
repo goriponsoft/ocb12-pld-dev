@@ -567,7 +567,6 @@ architecture RTL of emsx_top is
             iSlt1_linear    : inout std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
             iSlt2_linear    : inout std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
 
-            btn_scan        : in    std_logic;                                  -- Scanlines button
             vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
 
             xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
@@ -582,11 +581,7 @@ architecture RTL of emsx_top is
             ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
             ff_dip_ack      : inout std_logic_vector(  7 downto 0 );            -- DIP-SW acks
 
-            DefKmap         : inout std_logic;                                  -- Default keyboard layout  :   0=JP, 1=Non-JP (BR, ES, FR, IT, US, ...)
-
             ff_ldbios_n     : in    std_logic;                                  -- OCM-BIOS loading status
-            VDP_ID          : out   std_logic_vector(  4 downto 0 );            -- VDP ID 0 (V9938) or VDP ID 2 (V9958)
-            JIS2_ena        : inout std_logic;                                  -- JIS2 enabler             :   0=JIS1 only (BIOS 384 KB), 1=JIS1+JIS2 (BIOS 512 KB)
 
             Scro            : in    std_logic;
             ff_Scro         : in    std_logic;
@@ -633,15 +628,12 @@ architecture RTL of emsx_top is
     signal  legacy_sel      : std_logic;
     signal  iSlt1_linear    : std_logic;
     signal  iSlt2_linear    : std_logic;
-    signal  btn_scan        : std_logic := '1';
     signal  vga_scanlines   : std_logic_vector(  1 downto 0 ) := "00";
     signal  xmr_ena         : std_logic;
     signal  low_scale_n     : std_logic;
     signal  safe_mode       : std_logic := '0';
     signal  ff_dip_req      : std_logic_vector(  7 downto 0 ) := "10000011";        -- overwrites any startup errors with the most common settings
     signal  ff_dip_ack      : std_logic_vector(  7 downto 0 );
-    signal  DefKmap         : std_logic;
-    signal  JIS2_ena        : std_logic;
     signal  LevCtrl         : std_logic_vector(  2 downto 0 );
     signal  GreenLvEna      : std_logic;
     signal  swioRESET_n     : std_logic := '1';
@@ -831,7 +823,6 @@ architecture RTL of emsx_top is
     signal  legacy_vga      : std_logic;
     signal  vga_int_field   : std_logic;
     signal  spMaxSpr        : std_logic;
-    signal  VDP_ID          : std_logic_vector(  4 downto 0 );
     signal  OFFSET_Y        : std_logic_vector(  6 downto 0 );
 
     -- Video signals
@@ -1548,7 +1539,7 @@ begin
                 dlydbi <= PsgDbi;
             elsif( mem = '0' and adr(  7 downto 2 ) = "101010" )then                                        -- PPI (8255)
                 dlydbi <= PpiDbi;
-            elsif( mem = '0' and adr(  7 downto 2 ) = "110110" and JIS2_ena = '1' )then                     -- Kanji-data (JIS1+JIS2)
+            elsif( mem = '0' and adr(  7 downto 2 ) = "110110" )then                                        -- Kanji-data (JIS1+JIS2)
                 dlydbi <= KanDbi;
             elsif( mem = '0' and adr(  7 downto 1 ) = "1101100" )then                                       -- Kanji-data (JIS1 only)
                 dlydbi <= KanDbi;
@@ -1884,7 +1875,7 @@ begin
     BusDir  <=  '1' when( pSltAdr(7 downto 2) = "100110"                                        )else   -- I/O:98-9Bh / VDP (V9938/V9958)
                 '1' when( pSltAdr(7 downto 2) = "101000"                                        )else   -- I/O:A0-A3h / PSG (AY-3-8910)
                 '1' when( pSltAdr(7 downto 2) = "101010"                                        )else   -- I/O:A8-ABh / PPI (8255)
-                '1' when( pSltAdr(7 downto 2) = "110110" and JIS2_ena = '1'                     )else   -- I/O:D8-DBh / Kanji-data (JIS1+JIS2)
+                '1' when( pSltAdr(7 downto 2) = "110110"                                        )else   -- I/O:D8-DBh / Kanji-data (JIS1+JIS2)
                 '1' when( pSltAdr(7 downto 1) = "1101100"                                       )else   -- I/O:D8-D9h / Kanji-data (JIS1 only)
                 '1' when( pSltAdr(7 downto 2) = "111111"                                        )else   -- I/O:FC-FFh / Memory-mapper
                 '1' when( pSltAdr(7 downto 1) = "1011010"                                       )else   -- I/O:B4-B5h / RTC (RP-5C01)
@@ -2593,7 +2584,7 @@ begin
                         open, WeVdp_n, VdpAdr, VrmDbi, VrmDbo, "000", centerYJK_R25_s,
                         VideoR, VideoG, VideoB, VideoHS_n, VideoVS_n, VideoCS_n,
                         VideoDHClk, VideoDLClk, open, interlace_mode, Reso_v, ntsc_pal_type, forced_v_mode, legacy_vga,
-                        vga_int_field, spMaxSpr, VDP_ID, OFFSET_Y);
+                        vga_int_field, spMaxSpr, "00010", OFFSET_Y);
 
     centerYJK_R25_s <= centerYJK_R25_n or (not logo_timeout(1));
 
@@ -2703,7 +2694,6 @@ begin
             iSlt1_linear    => iSlt1_linear     ,
             iSlt2_linear    => iSlt2_linear     ,
 
-            btn_scan        => '1'              ,
             vga_scanlines   => vga_scanlines    ,
 
             xmr_ena         => xmr_ena          ,
@@ -2718,11 +2708,7 @@ begin
             ff_dip_req      => ff_dip_req       ,
             ff_dip_ack      => ff_dip_ack       ,
 
-            DefKmap         => DefKmap          ,
-
             ff_ldbios_n     => ff_ldbios_n      ,
-            VDP_ID          => VDP_ID           ,
-            JIS2_ena        => JIS2_ena         ,
 
             Scro            => Scro             ,
             ff_Scro         => ff_Scro          ,
