@@ -81,6 +81,7 @@ rem ---------------variant----------------
 if /I "%VARIANT%"=="yes" move %OUTDIR%%VPATH%%VNAME%%VTYPE% %OUTDIR%%VPATH%%VNAME% >nul 2>nul
 rem --------------------------------------
 move %OUTDIR%src\peripheral\swioports.vhd.%LAYOUTFN% %OUTDIR%src\peripheral\swioports.vhd >nul 2>nul
+move %OUTDIR%src\peripheral\sysctl.vhd.%LAYOUTFN% %OUTDIR%src\peripheral\sysctl.vhd >nul 2>nul
 move %OUTDIR%%PROJECT%_304k.hex.%YENSLASH%.msxplusplus %OUTDIR%%PROJECT%_304k.hex >nul 2>nul
 echo cd "%OUTDIR%">>%DEST%compile_multi-release.cmd
 echo start "compile" /d "%OUTDIR%" /min /affinity fff7 5_auto-collect.cmd --no-wait>>%DEST%compile_multi-release.cmd
@@ -90,6 +91,7 @@ xcopy /S /E /Y %INPDIR%*.* %OUTDIR% >nul 2>nul
 cd %OUTDIR%
 call %OUTDIR%1_swap.cmd --no-wait
 move %OUTDIR%src\peripheral\swioports.vhd.%LAYOUTFN% %OUTDIR%src\peripheral\swioports.vhd >nul 2>nul
+move %OUTDIR%src\peripheral\sysctl.vhd.%LAYOUTFN% %OUTDIR%src\peripheral\sysctl.vhd >nul 2>nul
 move %OUTDIR%%PROJECT%_304k.hex.%YENSLASH%.zemmixneo %OUTDIR%%PROJECT%_304k.hex >nul 2>nul
 echo cd "%OUTDIR%">>%DEST%compile_multi-release.cmd
 echo start "compile" /d "%OUTDIR%" /min /affinity fff7 5_auto-collect.cmd --no-wait>>%DEST%compile_multi-release.cmd

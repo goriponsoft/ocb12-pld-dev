@@ -57,6 +57,7 @@ set_global_assignment -name VHDL_FILE src/peripheral/mapper.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/midi.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/ram.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/swioports.vhd
+set_global_assignment -name VHDL_FILE src/peripheral/sysctl.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/systemtimer.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/UART_lite.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/wifi_lite.vhd

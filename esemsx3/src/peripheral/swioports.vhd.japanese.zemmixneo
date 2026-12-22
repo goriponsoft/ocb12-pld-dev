@@ -51,10 +51,10 @@ entity switched_io_ports is
         dbo             : in    std_logic_vector(  7 downto 0 );
 
         io40_n          : inout std_logic_vector(  7 downto 0 );            -- ID Manufacturers/Devices :   $08 (008), $D4 (212=OCM ID, now MSX++ ID), $FF (255=null)
-        io41_id212_n    : inout std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
+        io41_id212_n    : in    std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
         io42_id212      : inout std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
-        io43_id212      : inout std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
-        io44_id212      : inout std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
+        io43_id212      : in    std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
+        io44_id212      : in    std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
 
         display_mode_req : inout std_logic_vector(  1 downto 0 );
 
@@ -64,40 +64,39 @@ entity switched_io_ports is
         SccVol          : inout std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
         Mapper_req      : inout std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
-        Mapper_ack      : out   std_logic;                                  -- Current Mapper state
         MegaSD_req      : inout std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
-        MegaSD_ack      : out   std_logic;                                  -- Current MegaSD state
 
-        io41_id008_clk  : inout std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
-        swioKmap        : inout std_logic;                                  -- Keyboard layout selector
+        io41_id008_clk  : in    std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
+        Turbo_sta       : in    std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
+        swioKmap        : in    std_logic;                                  -- Keyboard layout selector
         CmtScro         : inout std_logic;                                  -- CMT state
         swioCmt         : inout std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
-        LightsMode      : inout std_logic;                                  -- Custom green led states
+        LightsMode      : in    std_logic;                                  -- Custom green led states
         Red_sta         : inout std_logic;                                  -- Custom red led state
-        LastRst_sta     : inout std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
+        LastRst_sta     : in    std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
         RstReq_sta      : inout std_logic;                                  -- Reset request state      :   0=No, 1=Yes
-        Blink_ena       : inout std_logic;                                  -- MegaSD blink led enabler
+        Blink_ena       : in    std_logic;                                  -- MegaSD blink led enabler
 
-        pseudoStereo    : inout std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
-        ntsc_pal_type   : inout std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
-        forced_v_mode   : inout std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
+        pseudoStereo    : in    std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
+        ntsc_pal_type   : in    std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
+        forced_v_mode   : in    std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
 
-        right_inverse   : inout std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
-        centerYJK_R25_n : inout std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
-        legacy_sel      : inout std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
+        right_inverse   : in    std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
+        centerYJK_R25_n : in    std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
+        legacy_sel      : in    std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
         iSlt1_linear    : inout std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
         iSlt2_linear    : inout std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
 
-        vga_scanlines   : inout std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
+        vga_scanlines   : in    std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
 
-        xmr_ena         : inout std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
-        OFFSET_Y        : inout std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
+        xmr_ena         : in    std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
+        OFFSET_Y        : in    std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
 
-        spMaxSpr        : inout std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
-        vga_int_field   : inout std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
+        spMaxSpr        : in    std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
+        vga_int_field   : in    std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
         low_scale_n     : in    std_logic;                                  -- VGA Scanlines variant    :   0=Low-Scale (0%|12%|25%|50%), 1=High-Scale (0%|25%|50%|75%)
-        safe_mode       : inout std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
-        portF2_ena      : inout std_logic;                                  -- F2 Device enabler
+        safe_mode       : in    std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
+        portF2_ena      : in    std_logic;                                  -- F2 Device enabler
 
         ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
         ff_dip_ack      : inout std_logic_vector(  7 downto 0 );            -- DIP-SW acks
@@ -114,7 +113,10 @@ entity switched_io_ports is
         GreenLvEna      : out   std_logic;
 
         swioRESET_n     : inout std_logic;                                  -- Reset Pulse
-        warmRESET       : inout std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
+        warmRESET       : in    std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
+        ctl_wstb        : out   std_logic;                                  -- Write bus to sysctl: strobe
+        ctl_port        : out   std_logic_vector(  2 downto 0 );            -- Write bus to sysctl: port code (see sysctl.vhd)
+        ctl_data        : out   std_logic_vector(  7 downto 0 );            -- Write bus to sysctl: data (dbo)
         full_reset_comb : in    std_logic;                                  -- Full Reset combination
         cold_reset_comb : in    std_logic                                   -- Cold Reset combination
     );
@@ -124,8 +126,6 @@ architecture RTL of switched_io_ports is
 
     signal  swio_ack        : std_logic;
     signal  LastRst_ack     : std_logic;                                    -- Last Reset ack           :   0=Cold Reset ack, 1=Warm Reset ack
-    signal  Turbo_sta       : std_logic;                                    -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
-    signal  DipTurboClk     : std_logic_vector(  1 downto 0 );              -- Boot time clock          :   DIP_TURBO_CLK if DIP-SW1 is On, 3.58MHz if Off
 
     -- Machine Type ID (0-15) : 0=1chipMSX, 1=Zemmix Neo / SX-1 and related, 2=SM-X (regular) / MC2P, 3=SX-2, 4=SM-X Mini / SM-X HB / u2-SX, 5=DE0CV+DEOCM, 6=SX-E / SX-Lite, 7-15=Unknown
     constant MachineID  : std_logic_vector(  3 downto 0 ) :=     "0001";    -- 1
@@ -137,8 +137,6 @@ architecture RTL of switched_io_ports is
     -- Switched I/O Ports revision number (0-31)                            -- Switched I/O ports Revision 0 ~ 31
     constant swioRevNr  : std_logic_vector(  4 downto 0 ) :=    "01100";    -- 12
 
-    -- CPU clock selected by DIP-SW1 (Turbo) at Cold Reset                  -- "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
-    constant DIP_TURBO_CLK : std_logic_vector(  1 downto 0 ) :=    "00";    -- 10.74MHz (confirmed on real hardware)
 
 begin
     -- out assignment: 'ports $40-$4F'
@@ -207,8 +205,20 @@ begin
 
     ack <=  swio_ack;
 
-    Turbo_sta   <=  '0' when( io41_id008_clk = "11" )else '1';              -- '1' on any clock faster than 3.58MHz
-    DipTurboClk <=  DIP_TURBO_CLK when( ff_dip_req(0) = '1' )else "11";     -- DIP-SW1 sets the boot time clock only
+    -- write bus to sysctl: the write decode is done here, the execution is done in sysctl
+    ctl_wstb    <=  '1' when( req = '1' and wrt = '1' and (io40_n = "11110111") and (adr(3 downto 0) = "0001") )else
+                    '1' when( req = '1' and wrt = '1' and (io40_n = "00101011") and
+                              ((adr(3 downto 0) = "0001") or (adr(3 downto 0) = "0010") or (adr(3 downto 0) = "0011") or
+                               (adr(3 downto 0) = "0100") or (adr(3 downto 0) = "0101") or (adr(3 downto 0) = "0110")) )else
+                    '0';
+    ctl_port    <=  "000" when( io40_n = "11110111" )else
+                    "001" when( adr(3 downto 0) = "0001" )else
+                    "010" when( adr(3 downto 0) = "0010" )else
+                    "011" when( adr(3 downto 0) = "0011" )else
+                    "100" when( adr(3 downto 0) = "0100" )else
+                    "101" when( adr(3 downto 0) = "0101" )else
+                    "110";
+    ctl_data    <=  dbo;
 
     process( power_on_reset, clk21m )
     begin
@@ -224,54 +234,26 @@ begin
 --                  io41_id212_n    <=  "00000000";         -- Smart Commands will be zero at 1st boot
                     io42_id212      <=  ff_dip_req;         -- Virtual DIP-SW are DIP-SW
                     ff_dip_ack      <=  ff_dip_req;         -- Sync to its req
-                    io43_id212      <=  "00X00000";         -- Lock Mask is Full Unlocked
-                    io44_id212      <=  "00000000";         -- Lights Mask is Full Off / d-ID = $00
                     PsgVol          <=  "100";              -- Default PSG Volume
                     MstrVol         <=  "000";              -- Default Master Volume
                     OpllVol         <=  "100";              -- Default OPLL Volume
                     SccVol          <=  "100";              -- Default SCC-I Volume
                     Mapper_req      <=  ff_dip_req(6);      -- Set Mapper state to DIP-SW7 state
-                    Mapper_ack      <=  ff_dip_req(6);      -- Prevent system crash using DIP-SW7
                     MegaSD_req      <=  ff_dip_req(7);      -- Set MegaSD state to DIP-SW8 state
-                    MegaSD_ack      <=  ff_dip_req(7);      -- Prevent system crash using DIP-SW8
-                    io41_id008_clk  <=  DipTurboClk;        -- CPU Clock is set by DIP-SW1 (Turbo)
-                    swioKmap        <=  '0';                -- Keyboard Layout to Default
                     swioCmt         <=  '0';                -- CMT is Off
-                    LightsMode      <=  '0';                -- Lights Mode is Auto
-                    LastRst_sta     <=  '0';                -- F4 Cold Reset state
                     LastRst_ack     <=  '0';                -- Cold Reset ack
-                    Blink_ena       <=  '1';                -- MegaSD Blink is On
-                    pseudoStereo    <=  '0';                -- Pseudo-Stereo is Off
-                    ntsc_pal_type   <=  '1';                -- NTSC/PAL Type is Auto
-                    forced_v_mode   <=  '0';                -- Manual NTSC/PAL is NTSC
-                    right_inverse   <=  '0';                -- Right Inverse Audio is Off
-                    centerYJK_R25_n <=  '1';                -- Centering YJK Modes/R25 Mask is Off
-                    legacy_sel      <=  '1';                -- Legacy Output is assigned to VGA+
                     iSlt1_linear    <=  '0';                -- Internal Slot1 Linear is Off
                     iSlt2_linear    <=  '0';                -- Internal Slot2 Linear is Off
-                    xmr_ena         <=  '0';                -- Extended MegaROM Reading is Off
-                    OFFSET_Y        <=  "0010011";          -- Default Vertical Offset
-                    spMaxSpr        <=  '0';                -- Sprite Limit is 4/8
-                    vga_int_field   <=  '0';                -- VGA Interlace Single Field
-                    safe_mode       <=  '0';                -- Safe Mode is Off
-                    if( use_wifi_g )then
-                        portF2_ena  <=  '1';                -- F2 Device is On
-                    else
-                        portF2_ena  <=  '0';                -- F2 Device is Off
-                    end if;
                 else
                     -- Warm Reset
                     io42_id212(6)   <=  Mapper_req;         -- Set Mapper state to last required
                     io42_id212(7)   <=  MegaSD_req;         -- Set MegaSD state to last required
-                    Mapper_ack      <=  Mapper_req;         -- Confirm the last Mapper state
-                    MegaSD_ack      <=  MegaSD_req;         -- Confirm the last MegaSD state
-                    LastRst_sta     <=  '1';                -- F4 Warm Reset state (MSX logo is always Off with Warm Reset)
                     LastRst_ack     <=  '1';                -- Warm Reset ack
                 end if;
 
             else
                 if( warmRESET /= '0' )then
-                    warmRESET   <=  '0';                    -- End of Warm Reset cycle
+                    null;                                   -- the self-clear of warmRESET is executed in sysctl
                 else
                     -- in assignment: 'Green Level Enabler'
                     GreenLvEna  <=  '0';
@@ -465,13 +447,8 @@ begin
                             when others     =>  io40_n  <=  "11111111";         -- invalid ID
                         end case;
                     end if;
-                    -- in assignment: 'Port $41 ID008 BIT[1-0] [CPU Clock select]' (write_n only)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0001")  and (io40_n = "11110111") )then
-                        io41_id008_clk  <=  dbo(1 downto 0);                 -- "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
-                    end if;
                     -- in assignment: 'Port $41 ID212 [Smart Commands]' (write only)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0001")  and (io40_n = "00101011") )then
-                        io41_id212_n    <=  not dbo;
                         case dbo is
                             -- SMART CODE   #000
 --                          when "00000000" =>                                  -- Null Command $00 (reserved) (default/break code for IGX Smart Profile)
@@ -481,21 +458,21 @@ begin
                                 null;
                             -- SMART CODES  #003, #004, #005, #006, #007, #008, #009, #010
                             when "00000011" =>                                  -- Standard         3.58MHz
-                                io41_id008_clk  <=  "11";
+                                null;                                           -- executed in sysctl
                             when "00000100" =>                                  -- Custom Speed #1  4.10MHz -> 3.58MHz (nearest step)
-                                io41_id008_clk  <=  "11";
+                                null;                                           -- executed in sysctl
                             when "00000101" =>                                  -- Custom Speed #2  4.48MHz -> 5.37MHz (nearest step)
-                                io41_id008_clk  <=  "10";
+                                null;                                           -- executed in sysctl
                             when "00000110" =>                                  -- Custom Speed #3  4.90MHz -> 5.37MHz (nearest step)
-                                io41_id008_clk  <=  "10";
+                                null;                                           -- executed in sysctl
                             when "00000111" =>                                  -- Custom Speed #4  5.39MHz -> 5.37MHz (nearest step)
-                                io41_id008_clk  <=  "10";
+                                null;                                           -- executed in sysctl
                             when "00001000" =>                                  -- Custom Speed #5  6.10MHz -> 5.37MHz (nearest step)
-                                io41_id008_clk  <=  "10";
+                                null;                                           -- executed in sysctl
                             when "00001001" =>                                  -- Custom Speed #6  6.96MHz -> 7.16MHz (nearest step)
-                                io41_id008_clk  <=  "01";
+                                null;                                           -- executed in sysctl
                             when "00001010" =>                                  -- Custom Speed #7  8.06MHz -> 7.16MHz (nearest step)
-                                io41_id008_clk  <=  "01";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #011, #012
                             when "00001011" | "00001100" =>                     -- Null Commands (deleted on this machine)
                                 null;
@@ -504,9 +481,9 @@ begin
                                 null;                                           -- Null Commands (deleted on this machine)
                             -- SMART CODES  #021, #022
                             when "00010101" =>                                  -- Japanese Keyboard Layout
-                                swioKmap        <=  '0';
+                                null;                                           -- executed in sysctl
                             when "00010110" =>                                  -- Non-Japanese Keyboard Layout
-                                swioKmap        <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #023, #024, #025, #026
                             when "00010111" | "00011000" | "00011001" | "00011010" =>
                                 null;                                           -- Null Commands (deleted on this machine)
@@ -518,16 +495,14 @@ begin
                                 null;
                             -- SMART CODES  #031, #032, #033, #034, #035
                             when "00011111" =>                                  -- MegaSD Blink Off + DIP-SW8 State On
-                                Blink_ena       <=  '0';
+                                null;                                           -- executed in sysctl
                             when "00100000" =>                                  -- MegaSD Blink On  + DIP-SW8 State Off (default)
-                                Blink_ena       <=  '1';                        -- This mode have priority when Lights Mode is On
+                                null;                                           -- executed in sysctl
                             when "00100001" =>                                  -- Lights Mode      is  Auto (default)
-                                LightsMode      <=  '0';                        -- Red Led          is  Turbo clock state
+                                null;                                           -- executed in sysctl
                             when "00100010" =>                                  -- Lights Mode      is  On + Red Off
-                                LightsMode      <=  '1';
                                 Red_sta         <=  '0';
                             when "00100011" =>                                  -- Lights Mode      is  On + Red On
-                                LightsMode      <=  '1';
                                 Red_sta         <=  '1';
                             -- SMART CODES  #036, #037, #038
                             when "00100100" =>                                  -- Internal Audio Preset #1 "Mute Sound"
@@ -552,70 +527,70 @@ begin
                                 swioCmt         <=  '1';                        -- CMT On
                             -- SMART CODES  #041, #042
                             when "00101001" =>                                  -- CPU Clock Locked
-                                io43_id212(0)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00101010" =>                                  -- CPU Clock Unlocked
-                                io43_id212(0)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #043, #044
                             when "00101011" =>                                  -- Video Output Locked
-                                io43_id212(1)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00101100" =>                                  -- Video Output Unlocked
-                                io43_id212(1)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #045, #046
                             when "00101101" =>                                  -- Audio Mixer & CMT Locked
-                                io43_id212(2)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00101110" =>                                  -- Audio Mixer & CMT Unlocked
-                                io43_id212(2)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #047, #048
                             when "00101111" =>                                  -- Slot1 Locked
-                                io43_id212(3)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00110000" =>                                  -- Slot1 Unlocked
-                                io43_id212(3)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #049, #050
                             when "00110001" =>                                  -- Slot2 Locked
-                                io43_id212(4)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00110010" =>                                  -- Slot2 Unlocked
-                                io43_id212(4)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #051, #052
                             when "00110011" =>                                  -- Slot1 + Slot2 Locked
-                                io43_id212(4 downto 3)  <=  "11";
+                                null;                                           -- executed in sysctl
                             when "00110100" =>                                  -- Slot1 + Slot2 Unlocked
-                                io43_id212(4 downto 3)  <=  "00";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #053, #054
                             when "00110101" =>                                  -- System Reset Locked (reset combos & hard reset key)
-                                io43_id212(5)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00110110" =>                                  -- System Reset Unlocked (reset combos & hard reset key)
-                                io43_id212(5)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #055, #056
                             when "00110111" =>                                  -- Internal Mapper Locked
-                                io43_id212(6)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00111000" =>                                  -- Internal Mapper Unlocked
-                                io43_id212(6)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #057, #058
                             when "00111001" =>                                  -- Internal MegaSD Locked
-                                io43_id212(7)   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "00111010" =>                                  -- Internal MegaSD Unlocked
-                                io43_id212(7)   <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #059, #060
                             when "00111011" =>                                  -- Full Locked
-                                io43_id212      <=  "11111111";
+                                null;                                           -- executed in sysctl
                             when "00111100" =>                                  -- Full Unlocked
-                                io43_id212      <=  "00000000";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #061, #062
                             when "00111101" =>                                  -- Pseudo Stereo Off (default)
-                                pseudoStereo    <=  '0';
+                                null;                                           -- executed in sysctl
                             when "00111110" =>                                  -- Pseudo Stereo On
-                                pseudoStereo    <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #063, #064
                             when "00111111" | "01000000" =>                     -- Null Commands (deleted on this machine)
                                 null;
                             -- SMART CODE   #065
                             when "01000001" =>                                  -- Turbo Pana 5.37MHz (alternative mode)
-                                io41_id008_clk  <=  "10";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #066, #067
                             when "01000010" =>                                  -- Right Inverse Audio Off (default)
-                                right_inverse   <=  '0';
+                                null;                                           -- executed in sysctl
                             when "01000011" =>                                  -- Right Inverse Audio On
-                                right_inverse   <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #068, #069, #070
                             when "01000100" =>                                  -- Internal Audio Preset #4 "Emphasis PSG Sound"
                                 OpllVol         <=  "011";
@@ -634,32 +609,32 @@ begin
                                 MstrVol         <=  "000";
                             -- SMART CODES  #071, #072, #073, #074, #075, #076, #077, #078, #079
                             when "01000111" =>                                  -- Vertical Offset 16 (useful for Ark-A-Noah)
-                                OFFSET_Y        <=  "0010000";
+                                null;                                           -- executed in sysctl
                             when "01001000" =>                                  -- Vertical Offset 17
-                                OFFSET_Y        <=  "0010001";
+                                null;                                           -- executed in sysctl
                             when "01001001" =>                                  -- Vertical Offset 18
-                                OFFSET_Y        <=  "0010010";
+                                null;                                           -- executed in sysctl
                             when "01001010" =>                                  -- Vertical Offset 19 (default)
-                                OFFSET_Y        <=  "0010011";
+                                null;                                           -- executed in sysctl
                             when "01001011" =>                                  -- Vertical Offset 20
-                                OFFSET_Y        <=  "0010100";
+                                null;                                           -- executed in sysctl
                             when "01001100" =>                                  -- Vertical Offset 21
-                                OFFSET_Y        <=  "0010101";
+                                null;                                           -- executed in sysctl
                             when "01001101" =>                                  -- Vertical Offset 22
-                                OFFSET_Y        <=  "0010110";
+                                null;                                           -- executed in sysctl
                             when "01001110" =>                                  -- Vertical Offset 23
-                                OFFSET_Y        <=  "0010111";
+                                null;                                           -- executed in sysctl
                             when "01001111" =>                                  -- Vertical Offset 24 (useful for Space Manbow)
-                                OFFSET_Y        <=  "0011000";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #080, #081, #082, #083
                             when "01010000" =>                                  -- VGA Scanlines None (default)
-                                vga_scanlines   <=  "00";
+                                null;                                           -- executed in sysctl
                             when "01010001" =>                                  -- VGA Scanlines Light
-                                vga_scanlines   <=  "01";
+                                null;                                           -- executed in sysctl
                             when "01010010" =>                                  -- VGA Scanlines Medium
-                                vga_scanlines   <=  "10";
+                                null;                                           -- executed in sysctl
                             when "01010011" =>                                  -- VGA Scanlines Heavy
-                                vga_scanlines   <=  "11";
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #084, #085
                             when "01010100" | "01010101" =>                     -- Null Commands (deleted on this machine)
                                 null;
@@ -668,19 +643,19 @@ begin
                                 null;
                             -- SMART CODES  #088, #089
                             when "01011000" =>                                  -- Extended MegaROM Reading Off (default for compatibility)
-                                xmr_ena         <=  '0';
+                                null;                                           -- executed in sysctl
                             when "01011001" =>                                  -- Extended MegaROM Reading On (ASCII-8K/16K max size playable)
-                                xmr_ena         <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #090, #091
                             when "01011010" =>                                  -- Sprite Limit 4/8 (standard mode) (default)
-                                spMaxSpr        <=  '0';
+                                null;                                           -- executed in sysctl
                             when "01011011" =>                                  -- Sprite Limit 8/8 (force MSX1 screens to use 8 sprites per line)
-                                spMaxSpr        <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #092, #093
                             when "01011100" =>                                  -- VGA Interlace Single Field (not affected by scanlines) (default)
-                                vga_int_field   <=  '0';
+                                null;                                           -- executed in sysctl
                             when "01011101" =>                                  -- VGA Interlace Duplicate Field
-                                vga_int_field   <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #094, #..., #125                    -- Free Group
                             -- SMART CODE   #126
                             when "01111110" =>                                  -- Null Command (deleted on this machine)
@@ -693,9 +668,9 @@ begin
                                 null;
                             -- SMART CODES  #129, #130
                             when "10000001" =>                                  -- Legacy Output is assigned to VGA
-                                legacy_sel      <=  '0';
+                                null;                                           -- executed in sysctl
                             when "10000010" =>                                  -- Legacy Output is assigned to VGA+ (default)
-                                legacy_sel      <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #131, #132, #133, #134
                             when "10000011" =>                                  -- Internal Slot1 Linear Off (default)
                                 iSlt1_linear    <=  '0';
@@ -710,17 +685,9 @@ begin
 --                              null;
                             -- SMART CODES  #137, #138
                             when "10001001" =>
-                                if( use_wifi_g )then
-                                    portF2_ena      <=  '0';                    -- F2 Device Off (allows I/O access to PlaySoniq cartridge)
-                                else
-                                    io41_id212_n    <=  "11111111";
-                                end if;
+                                null;                                           -- executed in sysctl
                             when "10001010" =>
-                                if( use_wifi_g )then
-                                    portF2_ena      <=  '1';                    -- F2 Device On (essential to execute ESP8266 BIOS) (default)
-                                else
-                                    io41_id212_n    <=  "11111111";
-                                end if;
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #139, #..., #143                    -- Reserved (Ducasp)
                             -- SMART CODES  #144, #..., #175                    -- Free Group
                             -- SMART CODES  #176, #177, #178, #179, #180, #181, #182, #183
@@ -793,16 +760,14 @@ begin
                                 OpllVol         <=  "111";
                             -- SMART CODES  #208, #209, #210
                             when "11010000" =>                                  -- Force 60Hz       A:\>SETSMART -D0
-                                ntsc_pal_type   <=  '0';
-                                forced_v_mode   <=  '0';
+                                null;                                           -- executed in sysctl
                             when "11010001" =>                                  -- NTSC/PAL Auto    is bound by Control Register 9 (default)
-                                ntsc_pal_type   <=  '1';
+                                null;                                           -- executed in sysctl
                             when "11010010" =>                                  -- Force 50Hz       A:\>SETSMART -D2
-                                ntsc_pal_type   <=  '0';
-                                forced_v_mode   <=  '1';
+                                null;                                           -- executed in sysctl
                             -- SMART CODE   #211
                             when "11010011" =>                                  -- Restore Default Keyboard Layout
-                                swioKmap        <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODE   #212
                             when "11010100" =>                                  -- Null Command $D4 (reserved)
                                 null;
@@ -810,12 +775,11 @@ begin
                             when "11010101" =>                                  -- Restore Default Turbo Modes
                                 io42_id212(0)   <=  ff_dip_req(0);
                                 ff_dip_ack(0)   <=  ff_dip_req(0);
-                                io41_id008_clk  <=  DipTurboClk;
                             -- SMART CODES  #214, #215
                             when "11010110" =>                                  -- Centering YJK Modes/R25 Mask Off (default)
-                                centerYJK_R25_n <=  '1';
+                                null;                                           -- executed in sysctl
                             when "11010111" =>                                  -- Centering YJK Modes/R25 Mask On
-                                centerYJK_R25_n <=  '0';
+                                null;                                           -- executed in sysctl
                             -- SMART CODES  #216, #..., #247                    -- Free Group
                             -- SMART CODE   #248
                             when "11111000" =>                                  -- Null Command (deleted this machine)
@@ -832,69 +796,31 @@ begin
                             when "11111111" =>                                  -- Restore All Defaults + Reserve Default Mapper & MegaSD
                                 io42_id212(5 downto 0)  <=  ff_dip_req(5 downto 0);
                                 ff_dip_ack(5 downto 0)  <=  ff_dip_req(5 downto 0);
-                                io43_id212              <=  "00000000";
-                                io44_id212              <=  "00000000";
                                 PsgVol                  <=  "100";
                                 MstrVol                 <=  "000";
                                 OpllVol                 <=  "100";
                                 SccVol                  <=  "100";
                                 Mapper_req              <=  ff_dip_req(6);
                                 MegaSD_req              <=  ff_dip_req(7);
-                                io41_id008_clk          <=  DipTurboClk;
-                                swioKmap                <=  '0';
                                 swioCmt                 <=  '0';
-                                LightsMode              <=  '0';
-                                Blink_ena               <=  '1';
-                                pseudoStereo            <=  '0';
-                                ntsc_pal_type           <=  '1';
-                                forced_v_mode           <=  '0';
-                                right_inverse           <=  '0';
-                                centerYJK_R25_n         <=  '1';
-                                legacy_sel              <=  '1';
                                 iSlt1_linear            <=  '0';
                                 iSlt2_linear            <=  '0';
-                                vga_scanlines           <=  "00";
-                                xmr_ena                 <=  '0';
-                                OFFSET_Y                <=  "0010011";
-                                spMaxSpr                <=  '0';
-                                vga_int_field           <=  '0';
-                                if( use_wifi_g )then
-                                    portF2_ena          <=  '1';
-                                else
-                                    portF2_ena          <=  '0';
-                                end if;
                                 if( ff_ldbios_n = '0' )then                     -- Safe Mode [Reserved for IPL-ROM]
                                     io42_id212(6)       <=  ff_dip_req(6);
                                     io42_id212(7)       <=  ff_dip_req(7);
-                                    Mapper_ack          <=  ff_dip_req(6);
-                                    MegaSD_ack          <=  ff_dip_req(7);
-                                    safe_mode           <=  '1';
                                 end if;
                             -- NULL CODES
                             when others     =>
-                                io41_id212_n    <=  "11111111";                 -- Not available
+                                null;                                           -- executed in sysctl
                         end case;
                     end if;
                     -- in assignment: 'Port $42 ID212 [Virtual DIP-SW]' (read/write_n, always unlocked)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0010")  and (io40_n = "00101011") )then
                         io42_id212(5 downto 0)  <=  not dbo(5 downto 0);        -- BIT[0-5]
-                        if( dbo(0) = '0' )then                                  -- Virtual DIP-SW1 On  is the Turbo clock
-                            io41_id008_clk      <=  DIP_TURBO_CLK;
-                        else                                                    -- Virtual DIP-SW1 Off is 3.58MHz
-                            io41_id008_clk      <=  "11";
-                        end if;
                         Mapper_req              <=  not dbo(6);                 -- BIT[6]
                         MegaSD_req              <=  not dbo(7);                 -- BIT[7]
                         iSlt1_linear            <=  '0';
                         iSlt2_linear            <=  '0';
-                    end if;
-                    -- in assignment: 'Port $43 ID212 [Lock Mask]' (read/write_n)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0011")  and (io40_n = "00101011") )then
-                        io43_id212          <=  not dbo;
-                    end if;
-                    -- in assignment: 'Port $44 ID212 [Green Leds Mask]' (read/write_n)
-                    if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0100")  and (io40_n = "00101011") )then
-                        io44_id212          <=  not dbo;
                     end if;
                     -- in assignment: 'Port $45 ID212 [Master/PSG Volume]' (read/write_n)
                     if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0101")  and (io40_n = "00101011") )then
