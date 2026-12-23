@@ -48,6 +48,7 @@ entity emsx_top is
     generic(
         use_wifi_g          : boolean := true;
         use_midi_g          : boolean := false;
+        disp_init_dip_g     : boolean := true;
         set_low_scanlines_g : boolean := true
     );
     port(
@@ -516,13 +517,9 @@ architecture RTL of emsx_top is
     end component;
 
     component switched_io_ports
-        generic(
-            use_wifi_g      : boolean
-        );
         port(
             clk21m          : in    std_logic;
             reset           : in    std_logic;
-            power_on_reset  : in    std_logic;
             req             : in    std_logic;
             ack             : out   std_logic;
             wrt             : in    std_logic;
@@ -532,29 +529,26 @@ architecture RTL of emsx_top is
 
             io40_n          : inout std_logic_vector(  7 downto 0 );            -- ID Manufacturers/Devices :   $08 (008), $D4 (212=OCM ID, now MSX++ ID), $FF (255=null)
             io41_id212_n    : in    std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
-            io42_id212      : inout std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
+            io42_id212      : in    std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
             io43_id212      : in    std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
             io44_id212      : in    std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
 
-            display_mode_req : inout std_logic_vector(  1 downto 0 );
+            PsgVol          : in    std_logic_vector(  2 downto 0 );            -- PSG Volume
+            MstrVol         : in    std_logic_vector(  2 downto 0 );            -- Master Volume
+            OpllVol         : in    std_logic_vector(  2 downto 0 );            -- OPLL Volume
+            SccVol          : in    std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
-            PsgVol          : inout std_logic_vector(  2 downto 0 );            -- PSG Volume
-            MstrVol         : inout std_logic_vector(  2 downto 0 );            -- Master Volume
-            OpllVol         : inout std_logic_vector(  2 downto 0 );            -- OPLL Volume
-            SccVol          : inout std_logic_vector(  2 downto 0 );            -- SCC-I Volume
-
-            Mapper_req      : inout std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
-            MegaSD_req      : inout std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
+            Mapper_req      : in    std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
+            MegaSD_req      : in    std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
 
             io41_id008_clk  : in    std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
             Turbo_sta       : in    std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
             swioKmap        : in    std_logic;                                  -- Keyboard layout selector
-            CmtScro         : inout std_logic;                                  -- CMT state
-            swioCmt         : inout std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
+            CmtScro         : in    std_logic;                                  -- CMT state
             LightsMode      : in    std_logic;                                  -- Custom green led states
-            Red_sta         : inout std_logic;                                  -- Custom red led state
+            Red_sta         : in    std_logic;                                  -- Custom red led state
             LastRst_sta     : in    std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
-            RstReq_sta      : inout std_logic;                                  -- Reset request state      :   0=No, 1=Yes
+            RstReq_sta      : in    std_logic;                                  -- Reset request state      :   0=No, 1=Yes
             Blink_ena       : in    std_logic;                                  -- MegaSD blink led enabler
 
             pseudoStereo    : in    std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
@@ -564,8 +558,8 @@ architecture RTL of emsx_top is
             right_inverse   : in    std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
             centerYJK_R25_n : in    std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
             legacy_sel      : in    std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
-            iSlt1_linear    : inout std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
-            iSlt2_linear    : inout std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
+            iSlt1_linear    : in    std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
+            iSlt2_linear    : in    std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
 
             vga_scanlines   : in    std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
 
@@ -579,36 +573,23 @@ architecture RTL of emsx_top is
             portF2_ena      : in    std_logic;                                  -- F2 Device enabler
 
             ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
-            ff_dip_ack      : inout std_logic_vector(  7 downto 0 );            -- DIP-SW acks
 
-            ff_ldbios_n     : in    std_logic;                                  -- OCM-BIOS loading status
-
-            Scro            : in    std_logic;
-            ff_Scro         : in    std_logic;
-            Reso            : in    std_logic;
-            ff_Reso         : in    std_logic;
-            FKeys           : in    std_logic_vector(  7 downto 0 );
-            vFKeys          : in    std_logic_vector(  7 downto 0 );
-            LevCtrl         : inout std_logic_vector(  2 downto 0 );            -- Volume and high-speed level
-            GreenLvEna      : out   std_logic;
-
-            swioRESET_n     : inout std_logic;                                  -- Reset Pulse
             warmRESET       : in    std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
             ctl_wstb        : out   std_logic;                                  -- Write bus to sysctl: strobe
             ctl_port        : out   std_logic_vector(  2 downto 0 );            -- Write bus to sysctl: port code (see sysctl.vhd)
-            ctl_data        : out   std_logic_vector(  7 downto 0 );            -- Write bus to sysctl: data (dbo)
-            full_reset_comb : in    std_logic;                                  -- Full Reset combination
-            cold_reset_comb : in    std_logic                                   -- Cold Reset combination
+            ctl_data        : out   std_logic_vector(  7 downto 0 )             -- Write bus to sysctl: data (dbo)
         );
     end component;
 
     component sysctl
         generic(
-            use_wifi_g      : boolean
+            use_wifi_g      : boolean;
+            disp_init_dip_g : boolean
         );
         port(
             clk21m          : in    std_logic;
             reset           : in    std_logic;
+            power_on_reset  : in    std_logic;
 
             ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
             ff_ldbios_n     : in    std_logic;                                  -- OCM-BIOS loading status
@@ -617,15 +598,37 @@ architecture RTL of emsx_top is
             ctl_port        : in    std_logic_vector(  2 downto 0 );            -- Write bus from swioports: 000=$41 ID008, 001=$41 Smart, 010=$42, 011=$43, 100=$44, 101=$45, 110=$46
             ctl_data        : in    std_logic_vector(  7 downto 0 );            -- Write bus from swioports: data (dbo)
 
+            Scro            : in    std_logic;
+            ff_Scro         : in    std_logic;
+            Reso            : in    std_logic;
+            ff_Reso         : in    std_logic;
+            FKeys           : in    std_logic_vector(  7 downto 0 );
+            vFKeys          : in    std_logic_vector(  7 downto 0 );
+            full_reset_comb : in    std_logic;                                  -- Full Reset combination
+
             io41_id212_n    : out   std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
+            io42_id212      : out   std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
             io43_id212      : out   std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
             io44_id212      : out   std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
+
+            display_mode_req : out   std_logic_vector(  1 downto 0 );
+
+            PsgVol          : out   std_logic_vector(  2 downto 0 );            -- PSG Volume
+            MstrVol         : out   std_logic_vector(  2 downto 0 );            -- Master Volume
+            OpllVol         : out   std_logic_vector(  2 downto 0 );            -- OPLL Volume
+            SccVol          : out   std_logic_vector(  2 downto 0 );            -- SCC-I Volume
+
+            Mapper_req      : out   std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
+            MegaSD_req      : out   std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
 
             io41_id008_clk  : out   std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
             Turbo_sta       : out   std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
             swioKmap        : out   std_logic;                                  -- Keyboard layout selector
+            swioCmt         : out   std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
             LightsMode      : out   std_logic;                                  -- Custom green led states
+            Red_sta         : out   std_logic;                                  -- Custom red led state
             LastRst_sta     : out   std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
+            RstReq_sta      : out   std_logic;                                  -- Reset request state      :   0=No, 1=Yes
             Blink_ena       : out   std_logic;                                  -- MegaSD blink led enabler
 
             pseudoStereo    : out   std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
@@ -635,6 +638,8 @@ architecture RTL of emsx_top is
             right_inverse   : out   std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
             centerYJK_R25_n : out   std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
             legacy_sel      : out   std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
+            iSlt1_linear    : out   std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
+            iSlt2_linear    : out   std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
 
             vga_scanlines   : out   std_logic_vector(  1 downto 0 ) := "00";    -- VGA Scanlines None, Light, Medium or Heavy (default is None)
 
@@ -645,6 +650,11 @@ architecture RTL of emsx_top is
             vga_int_field   : out   std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
             safe_mode       : out   std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
             portF2_ena      : out   std_logic;                                  -- F2 Device enabler
+
+            LevCtrl         : out   std_logic_vector(  2 downto 0 );            -- Volume and high-speed level
+            GreenLvEna      : out   std_logic;
+
+            swioRESET_n     : out   std_logic;                                  -- Reset Pulse
 
             Mapper_ack      : out   std_logic;                                  -- Current Mapper state
             MegaSD_ack      : out   std_logic;                                  -- Current MegaSD state
@@ -687,13 +697,11 @@ architecture RTL of emsx_top is
     signal  low_scale_n     : std_logic;
     signal  safe_mode       : std_logic := '0';
     signal  ff_dip_req      : std_logic_vector(  7 downto 0 ) := "10000011";        -- overwrites any startup errors with the most common settings
-    signal  ff_dip_ack      : std_logic_vector(  7 downto 0 );
     signal  LevCtrl         : std_logic_vector(  2 downto 0 );
     signal  GreenLvEna      : std_logic;
     signal  swioRESET_n     : std_logic := '1';
     signal  warmRESET       : std_logic := '0';
     signal  full_reset_comb : std_logic;
-    signal  cold_reset_comb : std_logic;
     signal  Turbo_sta       : std_logic;
     signal  ctl_wstb        : std_logic;
     signal  ctl_port        : std_logic_vector(  2 downto 0 );
@@ -2698,13 +2706,9 @@ begin
         generic map(DAC_msbi) port map(clk21m, not power_on_reset, lpf5_wave, DACout);
 
     U35 : switched_io_ports
-        generic map(
-            use_wifi_g      => use_wifi_g
-        )
         port map(
             clk21m          => clk21m           ,
             reset           => reset            ,
-            power_on_reset  => power_on_reset   ,
             req             => swio_req         ,
             ack             => open             ,
             wrt             => wrt              ,
@@ -2718,8 +2722,6 @@ begin
             io43_id212      => io43_id212       ,
             io44_id212      => io44_id212       ,
 
-            display_mode_req => display_mode_req  ,
-
             PsgVol          => PsgVol           ,
             MstrVol         => MstrVol          ,
             OpllVol         => OpllVol          ,
@@ -2732,7 +2734,6 @@ begin
             Turbo_sta       => Turbo_sta        ,
             swioKmap        => swioKmap         ,
             CmtScro         => CmtScro          ,
-            swioCmt         => swioCmt          ,
             LightsMode      => LightsMode       ,
             Red_sta         => Red_sta          ,
             LastRst_sta     => LastRst_sta      ,
@@ -2761,35 +2762,22 @@ begin
             portF2_ena      => portF2_ena       ,
 
             ff_dip_req      => ff_dip_req       ,
-            ff_dip_ack      => ff_dip_ack       ,
 
-            ff_ldbios_n     => ff_ldbios_n      ,
-
-            Scro            => Scro             ,
-            ff_Scro         => ff_Scro          ,
-            Reso            => Reso             ,
-            ff_Reso         => ff_Reso          ,
-            FKeys           => FKeys            ,
-            vFKeys          => vFKeys           ,
-            LevCtrl         => LevCtrl          ,
-            GreenLvEna      => GreenLvEna       ,
-
-            swioRESET_n     => swioRESET_n      ,
             warmRESET       => warmRESET        ,
             ctl_wstb        => ctl_wstb         ,
             ctl_port        => ctl_port         ,
-            ctl_data        => ctl_data         ,
-            full_reset_comb => full_reset_comb  ,
-            cold_reset_comb => cold_reset_comb
+            ctl_data        => ctl_data
         );
 
     U36 : sysctl
         generic map(
-            use_wifi_g      => use_wifi_g
+            use_wifi_g      => use_wifi_g     ,
+            disp_init_dip_g => disp_init_dip_g
         )
         port map(
             clk21m          => clk21m           ,
             reset           => reset            ,
+            power_on_reset  => power_on_reset   ,
 
             ff_dip_req      => ff_dip_req       ,
             ff_ldbios_n     => ff_ldbios_n      ,
@@ -2798,15 +2786,37 @@ begin
             ctl_port        => ctl_port         ,
             ctl_data        => ctl_data         ,
 
+            Scro            => Scro             ,
+            ff_Scro         => ff_Scro          ,
+            Reso            => Reso             ,
+            ff_Reso         => ff_Reso          ,
+            FKeys           => FKeys            ,
+            vFKeys          => vFKeys           ,
+            full_reset_comb => full_reset_comb  ,
+
             io41_id212_n    => io41_id212_n     ,
+            io42_id212      => io42_id212       ,
             io43_id212      => io43_id212       ,
             io44_id212      => io44_id212       ,
+
+            display_mode_req => display_mode_req ,
+
+            PsgVol          => PsgVol           ,
+            MstrVol         => MstrVol          ,
+            OpllVol         => OpllVol          ,
+            SccVol          => SccVol           ,
+
+            Mapper_req      => Mapper_req       ,
+            MegaSD_req      => MegaSD_req       ,
 
             io41_id008_clk  => io41_id008_clk   ,
             Turbo_sta       => Turbo_sta        ,
             swioKmap        => swioKmap         ,
+            swioCmt         => swioCmt          ,
             LightsMode      => LightsMode       ,
+            Red_sta         => Red_sta          ,
             LastRst_sta     => LastRst_sta      ,
+            RstReq_sta      => RstReq_sta       ,
             Blink_ena       => Blink_ena        ,
 
             pseudoStereo    => pseudoStereo     ,
@@ -2816,6 +2826,8 @@ begin
             right_inverse   => right_inverse    ,
             centerYJK_R25_n => centerYJK_R25_n  ,
             legacy_sel      => legacy_sel       ,
+            iSlt1_linear    => iSlt1_linear     ,
+            iSlt2_linear    => iSlt2_linear     ,
 
             vga_scanlines   => vga_scanlines    ,
 
@@ -2826,6 +2838,11 @@ begin
             vga_int_field   => vga_int_field    ,
             safe_mode       => safe_mode        ,
             portF2_ena      => portF2_ena       ,
+
+            LevCtrl         => LevCtrl          ,
+            GreenLvEna      => GreenLvEna       ,
+
+            swioRESET_n     => swioRESET_n      ,
 
             Mapper_ack      => Mapper_ack       ,
             MegaSD_ack      => MegaSD_ack       ,
@@ -2876,8 +2893,7 @@ begin
     -- | b7    | b6    | b5   | b4   | b3  | b2  | b1  | b0  |
     -- | SHIFT | LCTRL | PgUp | PgDn | F9  | F10 | F11 | F12 |
 
-    -- Full Reset and Cold Reset combinations
+    -- Full Reset combination
     full_reset_comb  <=      vFkeys(7)  and vFkeys(6) and (vFkeys(0) xor Fkeys(0));     -- [LCTRL+SHIFT+F12]
-    cold_reset_comb  <= (not vFkeys(7)) and vFkeys(6) and (vFkeys(0) xor Fkeys(0));     -- [LCTRL+F12]
 
 end RTL;
