@@ -12,123 +12,114 @@ Programmed by t.hara
 [	DI] Z80:5cyc, R800:2cyc
 000000: f3
 
-[INIT_SWITCH_IO ::]
-	global label address: 0x000001
-
-[	LD A , EXP_IO_1CHIPMSX_ID] Z80:8cyc, R800:2cyc
-000001: 3e d4
-
-[	OUT [ EXP_IO_VENDOR_ID_PORT ] , A] Z80:12cyc, R800:10 or 9cyc
-000003: d3 40
-
 [	INCLUDE ".//../subroutine/ocm_iplrom_preloader.asm"] begin
 [	SCOPE INIT_PRELOADER]
 	Scope path: INIT_PRELOADER:
 
 [INIT_PRELOADER ::]
-	global label address: 0x000005
+	global label address: 0x000001
 
 [	LD A , 0X40] Z80:8cyc, R800:2cyc
-000005: 3e 40
+000001: 3e 40
 
 [	LD [ ESERAM8K_BANK0 ] , A] Z80:14cyc, R800:6cyc
-000007: 32 00 60
+000003: 32 00 60
 
 [	LD A , [ MEGASD_STATUS_REGISTER ]] Z80:14cyc, R800:6cyc
-00000a: 3a 00 58
+000006: 3a 00 58
 
 [	LD C , A] Z80:5cyc, R800:2cyc
-00000d: 4f
+000009: 4f
 
 [	LD A , 0X60] Z80:8cyc, R800:2cyc
-00000e: 3e 60
+00000a: 3e 60
 
 [	LD [ ESERAM8K_BANK0 ] , A] Z80:14cyc, R800:6cyc
-000010: 32 00 60
+00000c: 32 00 60
 
 [	INC A] Z80:5cyc, R800:1cyc
-000013: 3c
+00000f: 3c
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-000014: 32 00 58
+000010: 32 00 58
 
 [	LD B , 160] Z80:8cyc, R800:2cyc
-000017: 06 a0
+000013: 06 a0
 
 [DUMMY_READ0 :]
-	label address: 0x000019
+	label address: 0x000015
 
 [	LD A , [ MEGASD_SD_REGISTER | ( 1 << 12 ) ]] Z80:14cyc, R800:6cyc
-000019: 3a 00 50
+000015: 3a 00 50
 
 [	NOP] Z80:5cyc, R800:1cyc
-00001c: 00
+000018: 00
 
 [	DJNZ DUMMY_READ0] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00001d: 10 fa
+000019: 10 fa
 
 [	LD A , [ MEGASD_SD_REGISTER | ( 0 << 12 ) ]] Z80:14cyc, R800:6cyc
-00001f: 3a 00 40
+00001b: 3a 00 40
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-000022: af
+00001e: af
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-000023: 32 00 58
+00001f: 32 00 58
 
 [	LD A , IPLROM_BANK] Z80:8cyc, R800:2cyc
-000026: 3e ff
+000022: 3e ff
 
 [	LD [ ESERAM8K_BANK3 ] , A] Z80:14cyc, R800:6cyc
-000028: 32 00 78
+000024: 32 00 78
 
 [	LD B , LOADING_ATTEMPTS] Z80:8cyc, R800:2cyc
-00002b: 06 10
+000027: 06 10
 
 [NEW_ATTEMPT :]
-	label address: 0x00002d
+	label address: 0x000029
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00002d: c5
+000029: c5
 
 [	LD DE , TARGET_SECTOR_NUMBER] Z80:11cyc, R800:3cyc
-00002e: 11 9a 01
+00002a: 11 9a 01
 
 [	LD HL , DESTINATION_ADDRESS] Z80:11cyc, R800:3cyc
-000031: 21 00 b4
+00002d: 21 00 b4
 
 [	LD B , NUMBER_OF_SECTORS] Z80:8cyc, R800:2cyc
-000034: 06 06
+000030: 06 06
 
 [	CALL READ_SECTOR_FROM_EPCS] Z80:18cyc, R800:5cyc
-000036: cd 81 00
+000032: cd 7d 00
 
 [	POP BC] Z80:11cyc, R800:5cyc
-000039: c1
+000035: c1
 
 [	JR C , LOADING_ERROR] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00003a: 38 0b
+000036: 38 0b
 
 [	LD A , [ DESTINATION_ADDRESS ]] Z80:14cyc, R800:6cyc
-00003c: 3a 00 b4
+000038: 3a 00 b4
 
 [	CP A , 0XF3] Z80:8cyc, R800:2cyc
-00003f: fe f3
+00003b: fe f3
 
 [	JR NZ , LOADING_ERROR] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-000041: 20 04
+00003d: 20 04
 
 [	LD A , C] Z80:5cyc, R800:2cyc
-000043: 79
+00003f: 79
 
 [	JP DESTINATION_ADDRESS] Z80:11cyc, R800:5cyc
-000044: c3 00 b4
+000040: c3 00 b4
 
 [LOADING_ERROR :]
-	label address: 0x000047
+	label address: 0x000043
 
 [	DJNZ NEW_ATTEMPT] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-000047: 10 e4
+000043: 10 e4
 
 [	ENDSCOPE]
 	Scope path: 
@@ -140,88 +131,88 @@ Programmed by t.hara
 	Scope path: INIT_VDP:
 
 [INIT_VDP ::]
-	global label address: 0x000049
+	global label address: 0x000045
 
 [	LD HL , VDP_CONTROL_REGS] Z80:11cyc, R800:3cyc
-000049: 21 a7 00
+000045: 21 a3 00
 
 [	LD BC , ( ( VDP_CONTROL_REGS_END - VDP_CONTROL_REGS ) << 8 ) | VDP_PORT1] Z80:11cyc, R800:3cyc
-00004c: 01 99 12
+000048: 01 99 12
 
 [	OTIR] Z80:23 or 18cyc, R800:? or 12 or 11cyc
-00004f: ed b3
+00004b: ed b3
 
 [	LD BC , ( ( VDP_MSX1_PALETTE_REGS_END - VDP_MSX1_PALETTE_REGS ) << 8 ) | VDP_PORT2] Z80:11cyc, R800:3cyc
-000051: 01 9a 20
+00004d: 01 9a 20
 
 [	OTIR] Z80:23 or 18cyc, R800:? or 12 or 11cyc
-000054: ed b3
+000050: ed b3
 
 [	DEC C] Z80:5cyc, R800:1cyc
-000056: 0d
+000052: 0d
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-000057: af
+000053: af
 
 [	LD D , 0X20] Z80:8cyc, R800:2cyc
-000058: 16 20
+000054: 16 20
 
 [LOOP1 :]
-	label address: 0x00005a
+	label address: 0x000056
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-00005a: d3 98
+000056: d3 98
 
 [	DJNZ LOOP1] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00005c: 10 fc
+000058: 10 fc
 
 [	DEC D] Z80:5cyc, R800:1cyc
-00005e: 15
+00005a: 15
 
 [	JR NZ , LOOP1] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00005f: 20 f9
+00005b: 20 f9
 
 [	LD B , 32] Z80:8cyc, R800:2cyc
-000061: 06 20
+00005d: 06 20
 
 [	LD A , 0XF1] Z80:8cyc, R800:2cyc
-000063: 3e f1
+00005f: 3e f1
 
 [LOOP2 :]
-	label address: 0x000065
+	label address: 0x000061
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-000065: d3 98
+000061: d3 98
 
 [	DJNZ LOOP2] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-000067: 10 fc
+000063: 10 fc
 
 [	LD DE , 0X8140] Z80:11cyc, R800:3cyc
-000069: 11 40 81
+000065: 11 40 81
 
 [	OUT [ C ] , E] Z80:14cyc, R800:10 or 9cyc
-00006c: ed 59
+000068: ed 59
+
+[	OUT [ C ] , D] Z80:14cyc, R800:10 or 9cyc
+00006a: ed 51
+
+[	LD D , 1 * 8] Z80:8cyc, R800:2cyc
+00006c: 16 08
 
 [	OUT [ C ] , D] Z80:14cyc, R800:10 or 9cyc
 00006e: ed 51
 
-[	LD D , 1 * 8] Z80:8cyc, R800:2cyc
-000070: 16 08
-
-[	OUT [ C ] , D] Z80:14cyc, R800:10 or 9cyc
-000072: ed 51
-
 [	OUT [ C ] , E] Z80:14cyc, R800:10 or 9cyc
-000074: ed 59
+000070: ed 59
 
 [	DEC C] Z80:5cyc, R800:1cyc
-000076: 0d
+000072: 0d
 
 [	LD B , ( ( ICON_PATTERN_END - ICON_PATTERN ) % 256 )] Z80:8cyc, R800:2cyc
-000077: 06 20
+000073: 06 20
 
 [	OTIR] Z80:23 or 18cyc, R800:? or 12 or 11cyc
-000079: ed b3
+000075: ed b3
 
 [	ENDSCOPE]
 	Scope path: 
@@ -229,116 +220,116 @@ Programmed by t.hara
 [	INCLUDE ".//../subroutine/ocm_iplrom_vdp.asm"] end
 
 [	LD A , ICON_ERROR] Z80:8cyc, R800:2cyc
-00007b: 3e 01
+000077: 3e 01
 
 [STOP_WITH_ERROR ::]
-	global label address: 0x00007d
+	global label address: 0x000079
 
 [	CALL VDP_PUT_ICON] Z80:18cyc, R800:5cyc
-00007d: cd f9 00
+000079: cd f5 00
 
 [	HALT] Z80:5cyc, R800:2cyc and wait interrupt
-000080: 76
+00007c: 76
 
 [	INCLUDE ".//../subroutine/ocm_iplrom_serial_rom.asm"] begin
 [	SCOPE READ_SECTOR_FROM_EPCS]
 	Scope path: READ_SECTOR_FROM_EPCS:
 
 [READ_SECTOR_FROM_EPCS ::]
-	global label address: 0x000081
+	global label address: 0x00007d
 
 [	PUSH DE] Z80:12cyc, R800:6cyc
-000081: d5
+00007d: d5
 
 [	EX DE , HL] Z80:5cyc, R800:1cyc
-000082: eb
+00007e: eb
 
 [	ADD HL , HL] Z80:12cyc, R800:1cyc
-000083: 29
+00007f: 29
 
 [	EX DE , HL] Z80:5cyc, R800:1cyc
-000084: eb
+000080: eb
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-000085: af
+000081: af
 
 [	LD C , B] Z80:5cyc, R800:2cyc
-000086: 48
+000082: 48
 
 [	LD B , A] Z80:5cyc, R800:2cyc
-000087: 47
+000083: 47
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-000088: c5
+000084: c5
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-000089: e5
+000085: e5
 
 [	LD HL , MEGASD_SD_REGISTER | ( 0 << 12 )] Z80:11cyc, R800:3cyc
-00008a: 21 00 40
+000086: 21 00 40
 
 [	LD [ HL ] , EPCS_READ_BYTES] Z80:11cyc, R800:5cyc
-00008d: 36 03
+000089: 36 03
 
 [	LD [ HL ] , D] Z80:8cyc, R800:4cyc
-00008f: 72
+00008b: 72
 
 [	LD [ HL ] , E] Z80:8cyc, R800:4cyc
-000090: 73
+00008c: 73
 
 [	LD [ HL ] , A] Z80:8cyc, R800:4cyc
-000091: 77
+00008d: 77
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-000092: be
+00008e: be
 
 [	POP DE] Z80:11cyc, R800:5cyc
-000093: d1
+00008f: d1
 
 [	LD A , C] Z80:5cyc, R800:2cyc
-000094: 79
+000090: 79
 
 [	LD C , B] Z80:5cyc, R800:2cyc
-000095: 48
+000091: 48
 
 [READ_ALL :]
-	label address: 0x000096
+	label address: 0x000092
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-000096: e5
+000092: e5
 
 [	LD B , 2] Z80:8cyc, R800:2cyc
-000097: 06 02
+000093: 06 02
 
 [	LDIR] Z80:23cyc(BC!=0), 18cyc(BC=0), R800:?cyc(BC!=0), 7cyc(BC=0)
-000099: ed b0
+000095: ed b0
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00009b: e1
+000097: e1
 
 [	DEC A] Z80:5cyc, R800:1cyc
-00009c: 3d
+000098: 3d
 
 [	JR NZ , READ_ALL] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00009d: 20 f7
+000099: 20 f7
 
 [	LD A , [ MEGASD_SD_REGISTER | ( 1 << 12 ) ]] Z80:14cyc, R800:6cyc
-00009f: 3a 00 50
+00009b: 3a 00 50
 
 [	POP HL] Z80:11cyc, R800:5cyc
-0000a2: e1
+00009e: e1
 
 [	POP DE] Z80:11cyc, R800:5cyc
-0000a3: d1
+00009f: d1
 
 [	ADD HL , DE] Z80:12cyc, R800:1cyc
-0000a4: 19
+0000a0: 19
 
 [	EX DE , HL] Z80:5cyc, R800:1cyc
-0000a5: eb
+0000a1: eb
 
 [	RET] Z80:11cyc, R800:5cyc
-0000a6: c9
+0000a2: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -347,151 +338,151 @@ Programmed by t.hara
 
 [	INCLUDE ".//../subroutine/ocm_iplrom_vdp_preloader_icon.asm"] begin
 [VDP_CONTROL_REGS ::]
-	global label address: 0x0000a7
+	global label address: 0x0000a3
 
 [	DB 0X1800 >> 10 , 0X82]
-0000a7: 06 82
+0000a3: 06 82
 
 [	DB 0X2000 >> 6 , 0X83]
-0000a9: 80 83
+0000a5: 80 83
 
 [	DB 0X0000 >> 11 , 0X84]
-0000ab: 00 84
+0000a7: 00 84
 
 [	DB 0X1B00 >> 7 , 0X85]
-0000ad: 36 85
+0000a9: 36 85
 
 [	DB 0X00 , 0X86]
-0000af: 00 86
+0000ab: 00 86
 
 [	DB 0XF1 , 0X87]
-0000b1: f1 87
+0000ad: f1 87
 
 [	DB 0X00 , 0X8A]
-0000b3: 00 8a
+0000af: 00 8a
 
 [	DB 0X00 , 0X8B]
-0000b5: 00 8b
+0000b1: 00 8b
 
 [	DB 0X00 , 0X40]
-0000b7: 00 40
+0000b3: 00 40
 
 [VDP_CONTROL_REGS_END ::]
-	global label address: 0x0000b9
+	global label address: 0x0000b5
 
 [VDP_MSX1_PALETTE_REGS ::]
-	global label address: 0x0000b9
+	global label address: 0x0000b5
 
 [	DB 0X00 , 0X00]
-0000b9: 00 00
+0000b5: 00 00
 
 [	DB 0X00 , 0X00]
-0000bb: 00 00
+0000b7: 00 00
 
 [	DB 0X22 , 0X06]
-0000bd: 22 06
+0000b9: 22 06
 
 [	DB 0X34 , 0X07]
-0000bf: 34 07
+0000bb: 34 07
 
 [	DB 0X37 , 0X03]
-0000c1: 37 03
+0000bd: 37 03
 
 [	DB 0X47 , 0X04]
-0000c3: 47 04
+0000bf: 47 04
 
 [	DB 0X53 , 0X03]
-0000c5: 53 03
+0000c1: 53 03
 
 [	DB 0X47 , 0X06]
-0000c7: 47 06
+0000c3: 47 06
 
 [	DB 0X63 , 0X03]
-0000c9: 63 03
+0000c5: 63 03
 
 [	DB 0X64 , 0X04]
-0000cb: 64 04
+0000c7: 64 04
 
 [	DB 0X63 , 0X06]
-0000cd: 63 06
+0000c9: 63 06
 
 [	DB 0X65 , 0X06]
-0000cf: 65 06
+0000cb: 65 06
 
 [	DB 0X11 , 0X05]
-0000d1: 11 05
+0000cd: 11 05
 
 [	DB 0X56 , 0X03]
-0000d3: 56 03
+0000cf: 56 03
 
 [	DB 0X66 , 0X06]
-0000d5: 66 06
+0000d1: 66 06
 
 [	DB 0X77 , 0X07]
-0000d7: 77 07
+0000d3: 77 07
 
 [VDP_MSX1_PALETTE_REGS_END ::]
-	global label address: 0x0000d9
+	global label address: 0x0000d5
 
 [ICON_PATTERN ::]
-	global label address: 0x0000d9
+	global label address: 0x0000d5
 
 [	DB 0X49 , 0X49 , 0XFF , 0XFF , 0XFF , 0XFF , 0XFF , 0XBF]
-0000d9: 49 49 ff ff ff ff ff bf
+0000d5: 49 49 ff ff ff ff ff bf
 
 [	DB 0X20 , 0X20 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0]
-0000e1: 20 20 f0 f0 f0 f0 f0 f0
+0000dd: 20 20 f0 f0 f0 f0 f0 f0
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X02 , 0X07 , 0X0F , 0X1F]
-0000e9: ff 49 49 00 02 07 0f 1f
+0000e5: ff 49 49 00 02 07 0f 1f
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X80 , 0XC0]
-0000f1: f0 20 20 00 00 00 80 c0
+0000ed: f0 20 20 00 00 00 80 c0
 
 [ICON_PATTERN_END ::]
-	global label address: 0x0000f9
+	global label address: 0x0000f5
 
 [	SCOPE VDP_PUT_ICON]
 	Scope path: VDP_PUT_ICON:
 
 [VDP_PUT_ICON ::]
-	global label address: 0x0000f9
+	global label address: 0x0000f5
 
 [	LD HL , 0X1801 | 0X4000] Z80:11cyc, R800:3cyc
-0000f9: 21 01 58
+0000f5: 21 01 58
 
 [	CALL SUB_CODE] Z80:18cyc, R800:5cyc
-0000fc: cd 01 01
+0000f8: cd fd 00
 
 [	LD L , 33] Z80:8cyc, R800:2cyc
-0000ff: 2e 21
+0000fb: 2e 21
 
 [SUB_CODE :]
-	label address: 0x000101
+	label address: 0x0000fd
 
 [	LD C , VDP_PORT1] Z80:8cyc, R800:2cyc
-000101: 0e 99
+0000fd: 0e 99
 
 [	OUT [ C ] , L] Z80:14cyc, R800:10 or 9cyc
-000103: ed 69
+0000ff: ed 69
 
 [	OUT [ C ] , H] Z80:14cyc, R800:10 or 9cyc
-000105: ed 61
+000101: ed 61
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-000107: d3 98
+000103: d3 98
 
 [	INC A] Z80:5cyc, R800:1cyc
-000109: 3c
+000105: 3c
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-00010a: d3 98
+000106: d3 98
 
 [	INC A] Z80:5cyc, R800:1cyc
-00010c: 3c
+000108: 3c
 
 [	RET] Z80:11cyc, R800:5cyc
-00010d: c9
+000109: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -499,13 +490,13 @@ Programmed by t.hara
 [	INCLUDE ".//../subroutine/ocm_iplrom_vdp_preloader_icon.asm"] end
 
 [END_OF_CODE :]
-	label address: 0x00010e
+	label address: 0x00010a
 
 [IF ( END_OF_CODE - BEGIN_OF_CODE ) > 512]
 
 [ELSE]
 
-MESSAGE: Size is not a problem. (270byte): ../hex_iplrom_304k_rev300_preloader.asm(110)
+MESSAGE: Size is not a problem. (266byte): ../hex_iplrom_304k_rev300_preloader.asm(101)
 [ENDIF]
 	Selected {ELSE} block.
 
@@ -514,7 +505,7 @@ MESSAGE: Size is not a problem. (270byte): ../hex_iplrom_304k_rev300_preloader.a
 BEGIN_OF_CODE 0 ( 0x0 )
 DESTINATION_ADDRESS 46080 ( 0xb400 )
 DRAM_CODE_ADDRESS 0 ( 0x0 )
-END_OF_CODE 270 ( 0x10e )
+END_OF_CODE 266 ( 0x10a )
 EPCS_ERASE_BULK 199 ( 0xc7 )
 EPCS_ERASE_SECTOR 216 ( 0xd8 )
 EPCS_FAST_READ 11 ( 0xb )
@@ -530,19 +521,16 @@ ESERAM8K_BANK0 24576 ( 0x6000 )
 ESERAM8K_BANK1 26624 ( 0x6800 )
 ESERAM8K_BANK2 28672 ( 0x7000 )
 ESERAM8K_BANK3 30720 ( 0x7800 )
-EXP_IO_1CHIPMSX_ID 212 ( 0xd4 )
-EXP_IO_VENDOR_ID_PORT 64 ( 0x40 )
 ICON_ERROR 1 ( 0x1 )
-ICON_PATTERN 217 ( 0xd9 )
-ICON_PATTERN_END 249 ( 0xf9 )
-INIT_PRELOADER 5 ( 0x5 )
-INIT_PRELOADER:DUMMY_READ0 25 ( 0x19 )
-INIT_PRELOADER:LOADING_ERROR 71 ( 0x47 )
-INIT_PRELOADER:NEW_ATTEMPT 45 ( 0x2d )
-INIT_SWITCH_IO 1 ( 0x1 )
-INIT_VDP 73 ( 0x49 )
-INIT_VDP:LOOP1 90 ( 0x5a )
-INIT_VDP:LOOP2 101 ( 0x65 )
+ICON_PATTERN 213 ( 0xd5 )
+ICON_PATTERN_END 245 ( 0xf5 )
+INIT_PRELOADER 1 ( 0x1 )
+INIT_PRELOADER:DUMMY_READ0 21 ( 0x15 )
+INIT_PRELOADER:LOADING_ERROR 67 ( 0x43 )
+INIT_PRELOADER:NEW_ATTEMPT 41 ( 0x29 )
+INIT_VDP 69 ( 0x45 )
+INIT_VDP:LOOP1 86 ( 0x56 )
+INIT_VDP:LOOP2 97 ( 0x61 )
 IPLROM_BANK 255 ( 0xff )
 LOADING_ATTEMPTS 16 ( 0x10 )
 MEGASD_LAST_DATA_REGISTER 23552 ( 0x5c00 )
@@ -550,17 +538,17 @@ MEGASD_MODE_REGISTER 22528 ( 0x5800 )
 MEGASD_SD_REGISTER 16384 ( 0x4000 )
 MEGASD_STATUS_REGISTER 22528 ( 0x5800 )
 NUMBER_OF_SECTORS 6 ( 0x6 )
-READ_SECTOR_FROM_EPCS 129 ( 0x81 )
-READ_SECTOR_FROM_EPCS:READ_ALL 150 ( 0x96 )
-STOP_WITH_ERROR 125 ( 0x7d )
+READ_SECTOR_FROM_EPCS 125 ( 0x7d )
+READ_SECTOR_FROM_EPCS:READ_ALL 146 ( 0x92 )
+STOP_WITH_ERROR 121 ( 0x79 )
 TARGET_SECTOR_NUMBER 410 ( 0x19a )
-VDP_CONTROL_REGS 167 ( 0xa7 )
-VDP_CONTROL_REGS_END 185 ( 0xb9 )
-VDP_MSX1_PALETTE_REGS 185 ( 0xb9 )
-VDP_MSX1_PALETTE_REGS_END 217 ( 0xd9 )
+VDP_CONTROL_REGS 163 ( 0xa3 )
+VDP_CONTROL_REGS_END 181 ( 0xb5 )
+VDP_MSX1_PALETTE_REGS 181 ( 0xb5 )
+VDP_MSX1_PALETTE_REGS_END 213 ( 0xd5 )
 VDP_PORT0 152 ( 0x98 )
 VDP_PORT1 153 ( 0x99 )
 VDP_PORT2 154 ( 0x9a )
 VDP_PORT3 155 ( 0x9b )
-VDP_PUT_ICON 249 ( 0xf9 )
-VDP_PUT_ICON:SUB_CODE 257 ( 0x101 )
+VDP_PUT_ICON 245 ( 0xf5 )
+VDP_PUT_ICON:SUB_CODE 253 ( 0xfd )
