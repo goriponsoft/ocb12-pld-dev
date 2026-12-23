@@ -71,12 +71,6 @@ eseram8k_bank2							:= 0x7000		; 8000h~9FFFh bank selector
 eseram8k_bank3							:= 0x7800		; A000h~BFFFh bank selector
 
 ; --------------------------------------------------------------------
-;	Expanded I/O
-; --------------------------------------------------------------------
-exp_io_vendor_id_port					:= 0x40			; Vendor ID register for Expanded I/O
-exp_io_1chipmsx_id						:= 0xD4			; KdL's switch device ID
-
-; --------------------------------------------------------------------
 ;	Work area
 ; --------------------------------------------------------------------
 dram_code_address						:= 0x0000		; program code address on DRAM
@@ -87,9 +81,6 @@ begin_of_code:
 
 			di
 
-init_switch_io::
-			ld			a, exp_io_1chipmsx_id
-			out			[exp_io_vendor_id_port], a
 
 			include		"../subroutine/ocm_iplrom_preloader.asm"
 

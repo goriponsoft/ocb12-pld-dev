@@ -105,9 +105,6 @@ self_copy::
 init_stack::
 			include		"../subroutine/ocm_iplrom_vdp.asm"
 
-init_switch_io::
-			ld			a, exp_io_1chipmsx_id
-			out			[exp_io_vendor_id_port], a
 
 			call		sd_initialize
 

@@ -76,9 +76,6 @@ primary_slot_register					:= 0xA8
 ;	Expanded I/O
 ; --------------------------------------------------------------------
 exp_io_vendor_id_port					:= 0x40			; Vendor ID register for Expanded I/O
-exp_io_1chipmsx_id						:= 0xD4			; KdL's switch device ID
-
-smart_profile_location					:= 3072 - 128	; smart profile, last 128 bytes of IPL-ROM area
 
 ; --------------------------------------------------------------------
 ;	Work area
@@ -113,42 +110,6 @@ self_copy::
 init_stack::
 			include		"../subroutine/ocm_iplrom_vdp.asm"
 
-init_switch_io::
-;			ld			a, exp_io_1chipmsx_id			; commented out if handled by the preloader
-;			out			[exp_io_vendor_id_port], a
-load_smart_profile::
-			in			a, [0x48]
-			bit			5, a
-			jr			nz, skip_smart_profile			; if warm reset, skip
-			; cold reset
-			ld			hl, smart_profile_location + destination_address
-			ld			a, [hl]
-			cp			a, 'I'							; 'I'PL-ROM tag
-			jr			nz, skip_smart_profile
-			inc			hl
-			ld			a, [hl]
-			cp			a, 'G'							; 'G'en tag
-			jr			nz, skip_smart_profile
-			inc			hl
-			ld			a, [hl]
-			cp			a, '1'							; '1'st tag
-			jr			nz, skip_smart_profile
-			; header found ("IG1")
-			inc			hl
-			ld			a, [hl]
-			cp			a, 0x80							; enabler code $80
-			jr			nz, skip_smart_profile
-			; enabler found
-			sub			a, 4							; subtracts header and enabler size
-			ld			b, a							; b = 124
-loop_smart_profile:
-			inc			hl
-			ld			a, [hl]							; a = smart code to be set
-			or			a, a
-			jr			z, skip_smart_profile			; if a = 0, early end of smart profile
-			out			[0x41], a						; execute the smart command
-			djnz		loop_smart_profile
-skip_smart_profile:
 
 			call		sd_initialize
 
@@ -206,7 +167,7 @@ end_of_code:
 	bios_updating		:= $ + 9						; 1 byte	0xD4: Updating now, the others: Not loaded
 	animation_id		:= $ + 10						; 3 bytes
 
-			if (end_of_code - begin_of_code) > smart_profile_location
+			if (end_of_code - begin_of_code) > (3072 - 128)	; the last 128 bytes of the IPL-ROM area are reserved
 				error "The size is too BIG. (" + (end_of_code - begin_of_code) + "byte)"
 			else
 				message "Size is not a problem. (" + (end_of_code - begin_of_code) + "byte)"

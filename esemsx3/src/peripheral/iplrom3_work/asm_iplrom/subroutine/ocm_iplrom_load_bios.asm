@@ -146,33 +146,9 @@ safe_mode::
 			bit			3, a							; bit[3] of the Japanese Key Matrix Table
 			jr			nz, exit_safe_mode				; bit[3] = 1
 			; bit[3] = 0, [DEL] key is held down
-			ld			a, 0xFF							; Restore All Defaults
-			out			[0x41], a
+			; no function is assigned to the [DEL] key at present
+			; (reserved for the future full-load feature)
 exit_safe_mode:
-
-			; let's intercept [RCTRL] key after loading the BIOS
-toggle_extra_mapper::
-			in			a, [0x44]
-			ld			c, a							; save d-ID
-			ld			b, 0x0B							; row[B] of the Japanese Key Matrix Table
-			call		get_row_flags
-			bit			1, a							; bit[1] of the Japanese Key Matrix Table
-			jr			nz, exit_toggles				; bit[1] = 1
-			; bit[1] = 0, [RCTRL] key is held down
-			in			a, [0x4B]
-			bit			6, a							; check Extra-Mapper 4096 KB Req
-			jr			nz, disable_extra_mapper		; bit[6] = 1, currently Extra-Mapper 4096 KB is enabled
-			; bit[6] = 0, currently Extra-Mapper 4096 KB is disabled
-			ld			a, 0x57							; set Extra-Mapper 4096 KB = ON (requires Slot0 expanded)
-			jr			exit_out_0x41
-disable_extra_mapper:
-			ld			a, 0x56							; set Extra-Mapper 4096 KB = OFF
-exit_out_0x41:
-			out			[0x41], a
-exit_toggles:
-			ld			a, c							; restore d-ID
-			cpl
-			out			[0x44], a
 
 boot_up_bios::
 			call		get_msx_version
