@@ -72,9 +72,6 @@ begin
             -- $41 ID008 for compatibility => bit7-2 : read_n only, bit1-0 : read_n/write_n
             "111110" & io41_id008_clk
                 when( (adr(3 downto 0) = "0001") and (io40_n = "11110111") )else
-            -- $43 ID008 for compatibility => read_n only
-            "00000000"
-                when( (adr(3 downto 0) = "0011") and (io40_n = "11110111") )else
             -- not available
             "11111111";
 
