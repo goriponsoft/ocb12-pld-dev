@@ -20,10 +20,7 @@ if exist %PROJECT%.fit.summary ren %PROJECT%.fit.summary %PROJECT%.fit.summary.1
 del "__1chipmsx__"
 rem.>"__onechipbook12__"
 cd src\peripheral\
-ren swioports.vhd swioports.vhd.1chipmsx >nul 2>nul
-ren swioports.vhd.japanese swioports.vhd.japanese.1chipmsx >nul 2>nul
-ren swioports.vhd.onechipbook12 swioports.vhd >nul 2>nul
-ren swioports.vhd.japanese.onechipbook12 swioports.vhd.japanese >nul 2>nul
+rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
 cd ..
 ren emsx_top.vhd emsx_top.vhd.1chipmsx >nul 2>nul
 ren emsx_top.vhd.onechipbook12 emsx_top.vhd >nul 2>nul
@@ -43,10 +40,7 @@ if exist %PROJECT%.fit.summary ren %PROJECT%.fit.summary %PROJECT%.fit.summary.o
 del "__onechipbook12__"
 rem.>"__1chipmsx__"
 cd src\peripheral\
-ren swioports.vhd swioports.vhd.onechipbook12 >nul 2>nul
-ren swioports.vhd.japanese swioports.vhd.japanese.onechipbook12 >nul 2>nul
-ren swioports.vhd.1chipmsx swioports.vhd >nul 2>nul
-ren swioports.vhd.japanese.1chipmsx swioports.vhd.japanese >nul 2>nul
+rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
 cd ..
 ren emsx_top.vhd emsx_top.vhd.onechipbook12 >nul 2>nul
 ren emsx_top.vhd.1chipmsx emsx_top.vhd >nul 2>nul

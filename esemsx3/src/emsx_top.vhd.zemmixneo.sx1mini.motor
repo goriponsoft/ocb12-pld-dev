@@ -48,7 +48,8 @@ entity emsx_top is
         use_wifi_g          : boolean := true;
         use_midi_g          : boolean := false;
         disp_init_dip_g     : boolean := true;
-        set_low_scanlines_g : boolean := true
+        set_low_scanlines_g : boolean := true;
+        scanlines_g         : std_logic_vector(  1 downto 0 ) := "00"
     );
     port(
         -- Clock, Reset ports
@@ -526,54 +527,10 @@ architecture RTL of emsx_top is
             dbi             : out   std_logic_vector(  7 downto 0 );
             dbo             : in    std_logic_vector(  7 downto 0 );
 
-            io40_n          : inout std_logic_vector(  7 downto 0 );            -- ID Manufacturers/Devices :   $08 (008), $D4 (212=OCM ID, now MSX++ ID), $FF (255=null)
-            io41_id212_n    : in    std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
-            io42_id212      : in    std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
-            io43_id212      : in    std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
-            io44_id212      : in    std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
-
-            PsgVol          : in    std_logic_vector(  2 downto 0 );            -- PSG Volume
-            MstrVol         : in    std_logic_vector(  2 downto 0 );            -- Master Volume
-            OpllVol         : in    std_logic_vector(  2 downto 0 );            -- OPLL Volume
-            SccVol          : in    std_logic_vector(  2 downto 0 );            -- SCC-I Volume
-
-            Mapper_req      : in    std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
-            MegaSD_req      : in    std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
+            io40_n          : inout std_logic_vector(  7 downto 0 );            -- ID Manufacturers/Devices :   $08 (008), $FF (255=null)
 
             io41_id008_clk  : in    std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
-            Turbo_sta       : in    std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
-            swioKmap        : in    std_logic;                                  -- Keyboard layout selector
-            CmtScro         : in    std_logic;                                  -- CMT state
-            LightsMode      : in    std_logic;                                  -- Custom green led states
-            Red_sta         : in    std_logic;                                  -- Custom red led state
-            LastRst_sta     : in    std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
-            RstReq_sta      : in    std_logic;                                  -- Reset request state      :   0=No, 1=Yes
-            Blink_ena       : in    std_logic;                                  -- MegaSD blink led enabler
 
-            pseudoStereo    : in    std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
-            ntsc_pal_type   : in    std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
-            forced_v_mode   : in    std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
-
-            right_inverse   : in    std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
-            centerYJK_R25_n : in    std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
-            legacy_sel      : in    std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
-            iSlt1_linear    : in    std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
-            iSlt2_linear    : in    std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
-
-            vga_scanlines   : in    std_logic_vector(  1 downto 0 );            -- VGA Scanlines None, Light, Medium or Heavy (default is None)
-
-            xmr_ena         : in    std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
-            OFFSET_Y        : in    std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
-
-            spMaxSpr        : in    std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
-            vga_int_field   : in    std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
-            low_scale_n     : in    std_logic;                                  -- VGA Scanlines variant    :   0=Low-Scale (0%|12%|25%|50%), 1=High-Scale (0%|25%|50%|75%)
-            safe_mode       : in    std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
-            portF2_ena      : in    std_logic;                                  -- F2 Device enabler
-
-            ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
-
-            warmRESET       : in    std_logic;                                  -- 0=Cold Reset, 1=Warm Reset
             ctl_wstb        : out   std_logic;                                  -- Write bus to sysctl: strobe
             ctl_port        : out   std_logic_vector(  2 downto 0 );            -- Write bus to sysctl: port code (see sysctl.vhd)
             ctl_data        : out   std_logic_vector(  7 downto 0 )             -- Write bus to sysctl: data (dbo)
@@ -582,8 +539,7 @@ architecture RTL of emsx_top is
 
     component sysctl
         generic(
-            use_wifi_g      : boolean;
-            disp_init_dip_g : boolean
+            disp_init_dip_g : boolean := false    -- Display mode power-on initial: true = DIP-SW2/3 (Video Output) selection, false = fixed VGA
         );
         port(
             clk21m          : in    std_logic;
@@ -591,10 +547,9 @@ architecture RTL of emsx_top is
             power_on_reset  : in    std_logic;
 
             ff_dip_req      : in    std_logic_vector(  7 downto 0 );            -- DIP-SW states/reqs
-            ff_ldbios_n     : in    std_logic;                                  -- OCM-BIOS loading status
 
             ctl_wstb        : in    std_logic;                                  -- Write bus from swioports: strobe
-            ctl_port        : in    std_logic_vector(  2 downto 0 );            -- Write bus from swioports: 000=$41 ID008, 001=$41 Smart, 010=$42, 011=$43, 100=$44, 101=$45, 110=$46
+            ctl_port        : in    std_logic_vector(  2 downto 0 );            -- Write bus from swioports: port code (only 000=$41 ID008 is generated)
             ctl_data        : in    std_logic_vector(  7 downto 0 );            -- Write bus from swioports: data (dbo)
 
             Scro            : in    std_logic;
@@ -605,11 +560,6 @@ architecture RTL of emsx_top is
             vFKeys          : in    std_logic_vector(  7 downto 0 );
             full_reset_comb : in    std_logic;                                  -- Full Reset combination
 
-            io41_id212_n    : out   std_logic_vector(  7 downto 0 );            -- $41 ID212 states         :   Smart Commands
-            io42_id212      : out   std_logic_vector(  7 downto 0 );            -- $42 ID212 states         :   Virtual DIP-SW states
-            io43_id212      : out   std_logic_vector(  7 downto 0 );            -- $43 ID212 states         :   Lock Mask for port $42 functions, CMT and System Reset
-            io44_id212      : out   std_logic_vector(  7 downto 0 );            -- $44 ID212 states         :   Lights Mask has the green leds control when Lights Mode is On
-
             display_mode_req : out   std_logic_vector(  1 downto 0 );
 
             PsgVol          : out   std_logic_vector(  2 downto 0 );            -- PSG Volume
@@ -617,38 +567,10 @@ architecture RTL of emsx_top is
             OpllVol         : out   std_logic_vector(  2 downto 0 );            -- OPLL Volume
             SccVol          : out   std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
-            Mapper_req      : out   std_logic;                                  -- Mapper req               :   Warm Reset is required to complete the request
-            MegaSD_req      : out   std_logic;                                  -- MegaSD req               :   Warm Reset is required to complete the request
-
             io41_id008_clk  : out   std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
             Turbo_sta       : out   std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
             swioKmap        : out   std_logic;                                  -- Keyboard layout selector
             swioCmt         : out   std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
-            LightsMode      : out   std_logic;                                  -- Custom green led states
-            Red_sta         : out   std_logic;                                  -- Custom red led state
-            LastRst_sta     : out   std_logic;                                  -- Last reset state         :   0=F4 Cold Reset, 1=F4 Warm Reset (MSX2+) / 1=F4 Cold Reset, 0=F4 Warm Reset (MSXtR)
-            RstReq_sta      : out   std_logic;                                  -- Reset request state      :   0=No, 1=Yes
-            Blink_ena       : out   std_logic;                                  -- MegaSD blink led enabler
-
-            pseudoStereo    : out   std_logic;                                  -- RCA-LEFT(red)=External Audio Card / RCA-RIGHT(white)=Internal Sounds
-            ntsc_pal_type   : out   std_logic;                                  -- NTSC/PAL Type            :   0=Forced, 1=Auto
-            forced_v_mode   : out   std_logic;                                  -- Forced Video Mode        :   0=60Hz, 1=50Hz
-
-            right_inverse   : out   std_logic;                                  -- Right Inverse Audio      :   0=Off (normal wave), 1=On (inverse wave)
-            centerYJK_R25_n : out   std_logic;                                  -- Centering YJK Modes/R25 Mask (0=centered, 1=shifted to the right)
-            legacy_sel      : out   std_logic;                                  -- Legacy Output selector   :   0=Assigned to VGA, 1=Assigned to VGA+
-            iSlt1_linear    : out   std_logic;                                  -- Internal Slot1 Linear    :   0=Disabled, 1=Enabled
-            iSlt2_linear    : out   std_logic;                                  -- Internal Slot2 Linear    :   0=Disabled, 1=Enabled
-
-            vga_scanlines   : out   std_logic_vector(  1 downto 0 ) := "00";    -- VGA Scanlines None, Light, Medium or Heavy (default is None)
-
-            xmr_ena         : out   std_logic;                                  -- Extended MegaROM Reading :   0=Off (default for compatibility), 1=On
-            OFFSET_Y        : out   std_logic_vector(  6 downto 0 );            -- Vertical Offset ID 16-24
-
-            spMaxSpr        : out   std_logic;                                  -- Sprite Limit             :   0=4/8 (standard), 1=8/8 (enhanced)
-            vga_int_field   : out   std_logic;                                  -- VGA Interlace Field      :   0=Single (default), 1=Duplicate
-            safe_mode       : out   std_logic;                                  -- Safe Mode                :   0=Off (default), 1=On [Reserved for IPL-ROM]
-            portF2_ena      : out   std_logic;                                  -- F2 Device enabler
 
             LevCtrl         : out   std_logic_vector(  2 downto 0 );            -- Volume and high-speed level
             GreenLvEna      : out   std_logic;
@@ -656,9 +578,7 @@ architecture RTL of emsx_top is
             swioRESET_n     : out   std_logic;                                  -- Reset Pulse
 
             Mapper_ack      : out   std_logic;                                  -- Current Mapper state
-            MegaSD_ack      : out   std_logic;                                  -- Current MegaSD state
-
-            warmRESET       : out   std_logic                                   -- 0=Cold Reset, 1=Warm Reset
+            MegaSD_ack      : out   std_logic                                   -- Current MegaSD state
         );
     end component;
 
@@ -666,40 +586,16 @@ architecture RTL of emsx_top is
     signal  swio_req        : std_logic;
     signal  swio_dbi        : std_logic_vector(  7 downto 0 );
     signal  io40_n          : std_logic_vector(  7 downto 0 ) := (others => '1');
-    signal  io41_id212_n    : std_logic_vector(  7 downto 0 );
-    signal  io42_id212      : std_logic_vector(  7 downto 0 );
-    signal  io43_id212      : std_logic_vector(  7 downto 0 ) := (others => '0');
-    alias   RstKeyLock      : std_logic is io43_id212(5);                           -- RESET_n lock does not work on Cyclone I machine slot pins without a hardware patch
-    signal  io44_id212      : std_logic_vector(  7 downto 0 );
-    alias   GreenLeds       : std_logic_vector(  7 downto 0 ) is io44_id212;
-    signal  Mapper_req      : std_logic;
     signal  Mapper_ack      : std_logic;
-    signal  MegaSD_req      : std_logic;
     signal  MegaSD_ack      : std_logic;
     signal  io41_id008_clk  : std_logic_vector(  1 downto 0 );
     signal  swioKmap        : std_logic;
     signal  CmtScro         : std_logic := '0';
     signal  swioCmt         : std_logic := '0';
-    signal  LightsMode      : std_logic;
-    signal  Red_sta         : std_logic;
-    signal  LastRst_sta     : std_logic;
-    signal  RstReq_sta      : std_logic;
-    signal  Blink_ena       : std_logic;
-    signal  pseudoStereo    : std_logic;
-    signal  right_inverse   : std_logic;
-    signal  centerYJK_R25_n : std_logic;
-    signal  legacy_sel      : std_logic;
-    signal  iSlt1_linear    : std_logic;
-    signal  iSlt2_linear    : std_logic;
-    signal  vga_scanlines   : std_logic_vector(  1 downto 0 ) := "00";
-    signal  xmr_ena         : std_logic;
-    signal  low_scale_n     : std_logic;
-    signal  safe_mode       : std_logic := '0';
     signal  ff_dip_req      : std_logic_vector(  7 downto 0 ) := "10000011";        -- overwrites any startup errors with the most common settings
     signal  LevCtrl         : std_logic_vector(  2 downto 0 );
     signal  GreenLvEna      : std_logic;
     signal  swioRESET_n     : std_logic := '1';
-    signal  warmRESET       : std_logic := '0';
     signal  full_reset_comb : std_logic;
     signal  Turbo_sta       : std_logic;
     signal  ctl_wstb        : std_logic;
@@ -881,14 +777,8 @@ architecture RTL of emsx_top is
     signal  VrmDbo          : std_logic_vector(  7 downto 0 );
     signal  VrmDbi          : std_logic_vector( 15 downto 0 );
     signal  pVdpInt_n       : std_logic;
-    signal  centerYJK_R25_s : std_logic;
     signal  interlace_mode  : std_logic;
-    signal  ntsc_pal_type   : std_logic;
-    signal  forced_v_mode   : std_logic;
     signal  legacy_vga      : std_logic;
-    signal  vga_int_field   : std_logic;
-    signal  spMaxSpr        : std_logic;
-    signal  OFFSET_Y        : std_logic_vector(  6 downto 0 );
 
     -- Video signals
     signal  VideoR          : std_logic_vector( 5 downto 0 );                       -- RGB Red
@@ -995,7 +885,6 @@ architecture RTL of emsx_top is
     signal  ff_sdr_seq      : std_logic_vector(  2 downto 0 );
 
     -- F2 Device (ESP8266 BIOS)
-    signal  portF2_ena      : std_logic := '1';
     signal  portF2_req      : std_logic;
     signal  portF2          : std_logic_vector(  7 downto 0 ) := (others => '1');
 
@@ -1098,9 +987,7 @@ begin
             logo_timeout <= "00";
         elsif( clk21m'event and clk21m = '1' )then
             if( ff_ldbios_n = '0' )then                                                 -- times change depending on the mappers installed
-                if( LastRst_sta = '0' )then
-                    LogoRstCnt <= "110000";                                             -- 4800ms : OCM-BIOS begins
-                end if;
+                LogoRstCnt <= "110000";                                         -- 4800ms : OCM-BIOS begins
             elsif( w_10hz = '1' and LogoRstCnt /= "000000" )then
                 LogoRstCnt <= LogoRstCnt - 1;
                 if( LogoRstCnt = "100010" )then                                         -- 3400ms : MSX2+ animation starts here if no external mapper has been found
@@ -1143,9 +1030,9 @@ begin
         if( clk21m'event and clk21m = '1' )then
             Kmap            <=  swioKmap;                                               -- keyboard layout assignment
             CmtScro         <=  swioCmt;
-            Slot1Mode       <=  io42_id212(3);
-            Slot2Mode(1)    <=  io42_id212(4);
-            Slot2Mode(0)    <=  io42_id212(5);
+            Slot1Mode       <=  ff_dip_req(3);
+            Slot2Mode(1)    <=  ff_dip_req(4);
+            Slot2Mode(0)    <=  ff_dip_req(5);
         end if;
     end process;
 
@@ -1270,7 +1157,7 @@ begin
     process( memclk )
     begin
         if( memclk'event and memclk = '1' )then
-            xSltRst_n <= pSltRst_n or RstKeyLock;                                       -- hard reset with lock
+            xSltRst_n <= pSltRst_n;
         end if;
     end process;
 
@@ -1373,12 +1260,8 @@ begin
     begin
         if( clk21m'event and clk21m = '1' )then
             Blink_s <= ff_clk21m_cnt(20) or (not ff_clk21m_cnt(19));
-            if( Blink_ena = '1' and MmcEna = '1' )then
+            if( MmcEna = '1' )then
                 MmcEnaLed <= Blink_s;
-            elsif( Blink_ena = '0' and LightsMode = '0' )then
-                MmcEnaLed <= MmcMode;
-            elsif( LightsMode = '1' )then
-                MmcEnaLed <= GreenLeds(7);
             else
                 MmcEnaLed <= '0';
             end if;
@@ -1389,7 +1272,7 @@ begin
     pLedPwr <=  ('1'                                 )      -- pLedPwr test on reset
                                                             when( power_on_reset = '0' or iSltRst_n = '0' )else
                 ('1'                                 )      -- On
-                                                            when( Paus = '0' and Red_sta = '1' and GreenLv_cnt = "0000" )else
+                                                            when( Paus = '0' and Turbo_sta = '1' and GreenLv_cnt = "0000" )else
                 ('0'                                 );     -- Off
 
     -- LEDs assignment (generic)
@@ -1398,15 +1281,6 @@ begin
 
                 (others     => '0'                   )      -- Blackout Mode
                                                             when( Paus = '1' )else
-
-                (GreenLeds(0)                        ) &    -- Lights Mode + Blink
-                (GreenLeds(1)                        ) &
-                (GreenLeds(2)                        ) &
-                (GreenLeds(3)                        ) &
-                (GreenLeds(4)                        ) &
-                (GreenLeds(5)                        ) &
-                (GreenLeds(6)                        ) &
-                (MmcEnaLed                           )      when( LightsMode = '1' )else
 
                 (GreenLv(0)                          ) &    -- Volume + Blink
                 (GreenLv(1)                          ) &
@@ -1417,7 +1291,7 @@ begin
                 (GreenLv(6)                          ) &
                 (MmcEnaLed                           )      when( GreenLv_cnt /= "0000" )else
 
-                (io42_id212(0)                       ) &    -- Virtual DIP-SW (Auto) + Blink
+                (ff_dip_req(0)                       ) &    -- Virtual DIP-SW (Auto) + Blink
                 (DisplayMode(1)                      ) &
                 (DisplayMode(0)                      ) &
                 (Slot1Mode                           ) &
@@ -1614,7 +1488,7 @@ begin
                 dlydbi <= RtcDbi;
             elsif( mem = '0' and adr(  7 downto 4 ) = "0100" and io40_n /= "11111111" )then                 -- Switched I/O ports
                 dlydbi <= swio_dbi;
-            elsif( mem = '0' and adr(  7 downto 0 ) = "11110010" and portF2_ena = '1' and use_wifi_g )then  -- F2 Device (ESP8266 BIOS)
+            elsif( mem = '0' and adr(  7 downto 0 ) = "11110010" and use_wifi_g )then  -- F2 Device (ESP8266 BIOS)
                 dlydbi <= portF2;
             elsif( mem = '0' and adr(  7 downto 0 ) = "11110100" )then                                      -- F4 Device inverted
                 dlydbi <= portF4_bit7 & "1111111";
@@ -1722,7 +1596,7 @@ begin
     process( clk21m )
     begin
         if( clk21m'event and clk21m = '1' )then
-            if( reset = '1' and warmRESET /= '1' )then
+            if( reset = '1' )then
                 portF2 <= (others => '1');
             elsif( portF2_req = '1' and wrt = '1' )then
                 portF2 <= dbo;
@@ -1733,10 +1607,10 @@ begin
     ----------------------------------------------------------------
     -- F4 Device
     ----------------------------------------------------------------
-    process( reset, LastRst_sta, clk21m )
+    process( reset, clk21m )
     begin
         if( reset = '1' )then
-            portF4_bit7 <= not LastRst_sta;
+            portF4_bit7 <= '1';                -- Last Reset is always Cold (Warm Reset is unreachable), so bit7 keeps the Cold Reset value
         elsif( clk21m'event and clk21m = '1' )then
             if( portF4_req = '1' and wrt = '1' )then
                 portF4_bit7 <= dbo(7);
@@ -1888,15 +1762,13 @@ begin
     rom_free    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(3) and w_page_dec(1)) = '1'                                                    )else   -- 0-3 (4000-7FFFh)    16 KB  FREE16KB.ROM / MSXTROPT.ROM
                     '0';
     -- Slot1
-    iSltScc1    <=  mem when( (w_prislt_dec(1) and (w_page_dec(1) or w_page_dec(2)) and (not iSlt1_linear)) = '1' and Scc1Type /= "00"          )else   -- 1   (4000-BFFFh)  2048 KB  ESE-SCC1
+    iSltScc1    <=  mem when( (w_prislt_dec(1) and (w_page_dec(1) or w_page_dec(2))) = '1' and Scc1Type /= "00"                                 )else   -- 1   (4000-BFFFh)  2048 KB  ESE-SCC1
                     '0';
-    iSltLin1    <=  mem when( (w_prislt_dec(1) and iSlt1_linear) = '1' and Scc1Type /= "00"                                                     )else   -- 1   (0000-FFFFh)    64 KB  Linear over ESE-SCC1
-                    '0';
+    iSltLin1    <=  '0';    -- Internal Slot1 Linear was removed with ID 212 (step 7b)
     -- Slot2
-    iSltScc2    <=  mem when( (w_prislt_dec(2) and (w_page_dec(1) or w_page_dec(2)) and (not iSlt2_linear)) = '1' and Slot2Mode /= "00"         )else   -- 2   (4000-BFFFh)  2048 KB  ESE-SCC2
+    iSltScc2    <=  mem when( (w_prislt_dec(2) and (w_page_dec(1) or w_page_dec(2))) = '1' and Slot2Mode /= "00"                                )else   -- 2   (4000-BFFFh)  2048 KB  ESE-SCC2
                     '0';
-    iSltLin2    <=  mem when( (w_prislt_dec(2) and iSlt2_linear) = '1' and Slot2Mode /= "00"                                                    )else   -- 2   (0000-FFFFh)    64 KB  Linear over ESE-SCC2
-                    '0';
+    iSltLin2    <=  '0';    -- Internal Slot2 Linear was removed with ID 212 (step 7b)
     -- Slot3-X
     iSltMap     <=  mem when( (w_prislt_dec(3) and w_expslt3_dec(0)) = '1' and adr /= X"FFFF"                                                   )else   -- 3-0 (0000-FFFEh)  4096 KB  Internal Mapper
                     '0';
@@ -1929,7 +1801,7 @@ begin
     ErmReq      <=  req when( iSltErm  = '1'                                                                            )else '0';  -- MEM:       / ESE-RAM, MegaSD
     RtcReq      <=  req when( mem = '0' and adr(7 downto 1) = "1011010"                                                 )else '0';  -- I/O:B4-B5h / RTC (RP-5C01)
     swio_req    <=  req when( mem = '0' and adr(7 downto 4) = "0100"                                                    )else '0';  -- I/O:40-4Fh / Switched I/O ports
-    portF2_req  <=  req when( mem = '0' and adr(7 downto 0) = "11110010" and portF2_ena = '1' and use_wifi_g            )else '0';  -- I/O:F2h    / F2 Device (ESP8266 BIOS)
+    portF2_req  <=  req when( mem = '0' and adr(7 downto 0) = "11110010" and use_wifi_g                                 )else '0';  -- I/O:F2h    / F2 Device (ESP8266 BIOS)
     portF4_req  <=  req when( mem = '0' and adr(7 downto 0) = "11110100"                                                )else '0';  -- I/O:F4h    / F4 Device
     EspReq      <=  req when( mem = '0' and adr(7 downto 1) = "0000011" and use_wifi_g                                    )else '0';  -- I/O:06-07h / ESP
     MidiReq     <=  req when( mem = '0' and adr(7 downto 0) = "11101001" and use_midi_g                                   )else '0';  -- I/O:E9h    / MIDI
@@ -1943,7 +1815,7 @@ begin
                 '1' when( pSltAdr(7 downto 2) = "111111"                                        )else   -- I/O:FC-FFh / Memory-mapper
                 '1' when( pSltAdr(7 downto 1) = "1011010"                                       )else   -- I/O:B4-B5h / RTC (RP-5C01)
                 '1' when( pSltAdr(7 downto 4) = "0100" and io40_n /= "11111111"                 )else   -- I/O:40-4Fh / Switched I/O ports
-                '1' when( pSltAdr(7 downto 0) = "11110010" and portF2_ena = '1' and use_wifi_g  )else   -- I/O:F2h    / F2 Device (ESP8266 BIOS)
+                '1' when( pSltAdr(7 downto 0) = "11110010" and use_wifi_g                       )else   -- I/O:F2h    / F2 Device (ESP8266 BIOS)
                 '1' when( pSltAdr(7 downto 0) = "11110100"                                      )else   -- I/O:F4h    / F4 Device
                 '1' when( pSltAdr(7 downto 1) = "0000011" and use_wifi_g                        )else   -- I/O:06-07h / ESP
                 '1' when( pSltAdr(7 downto 0) = "11101001" and use_midi_g                       )else   -- I/O:E9h    / MIDI
@@ -1982,23 +1854,18 @@ begin
                     Reso_v      <= '1';                             -- Hsync:31kHz
                     pVideoHS_n  <= VideoHS_n;
                     pVideoVS_n  <= VideoVS_n;
-                    if( legacy_sel = '0' )then                      -- Assignment of Legacy Output  (for TH9958 VDP core)
-                        legacy_vga  <= not DisplayMode(0);          -- to VGA
-                    else
-                        legacy_vga  <= DisplayMode(0);              -- to VGA+
-                    end if;
+                    legacy_vga  <= DisplayMode(0);              -- Assignment of Legacy Output  (for TH9958 VDP core) : fixed to VGA+
             end case;
 
-            if( odd_line_s = '0' and DisplayMode(1) = '1' and (interlace_mode = '0' or vga_int_field = '1') )then
+            if( odd_line_s = '0' and DisplayMode(1) = '1' and interlace_mode = '0' )then
                 if( set_low_scanlines_g )then
-                    low_scale_n <= '0';
 
-                    if( vga_scanlines = "11" )then
+                    if( scanlines_g = "11" )then
                         -- VGA Scanlines 50% of 6-bit DAC half-scale brightness
                         pDac_VR <= "00" & VideoR(  5 downto 2 );
                         pDac_VG <= "00" & VideoG(  5 downto 2 );
                         pDac_VB <= "00" & VideoB(  5 downto 2 );
-                    elsif( vga_scanlines = "10" )then
+                    elsif( scanlines_g = "10" )then
                         -- VGA Scanlines 25% of 6-bit DAC half-scale brightness
                         r_v := unsigned("0" & VideoR(  5 downto 1 )) - unsigned("000" & VideoR(  5 downto 3 ));
                         g_v := unsigned("0" & VideoG(  5 downto 1 )) - unsigned("000" & VideoG(  5 downto 3 ));
@@ -2006,7 +1873,7 @@ begin
                         pDac_VR <= std_logic_vector(r_v);
                         pDac_VG <= std_logic_vector(g_v);
                         pDac_VB <= std_logic_vector(b_v);
-                    elsif( vga_scanlines = "01" )then
+                    elsif( scanlines_g = "01" )then
                         -- VGA Scanlines 12% of 6-bit DAC half-scale brightness
                         r_v := unsigned("0" & VideoR(  5 downto 1 )) - unsigned("0000" & VideoR(  5 downto 4 ));
                         g_v := unsigned("0" & VideoG(  5 downto 1 )) - unsigned("0000" & VideoG(  5 downto 4 ));
@@ -2017,19 +1884,18 @@ begin
                     end if;
 
                 else
-                    low_scale_n <= '1';
 
-                    if( vga_scanlines = "11" )then
+                    if( scanlines_g = "11" )then
                         -- VGA Scanlines 75% of 6-bit DAC half-scale brightness
                         pDac_VR <= "000" & VideoR(  5 downto 3 );
                         pDac_VG <= "000" & VideoG(  5 downto 3 );
                         pDac_VB <= "000" & VideoB(  5 downto 3 );
-                    elsif( vga_scanlines = "10" )then
+                    elsif( scanlines_g = "10" )then
                         -- VGA Scanlines 50% of 6-bit DAC half-scale brightness
                         pDac_VR <= "00" & VideoR(  5 downto 2 );
                         pDac_VG <= "00" & VideoG(  5 downto 2 );
                         pDac_VB <= "00" & VideoB(  5 downto 2 );
-                    elsif( vga_scanlines = "01" )then
+                    elsif( scanlines_g = "01" )then
                         -- VGA Scanlines 25% of 6-bit DAC half-scale brightness
                         r_v := unsigned("0" & VideoR(  5 downto 1 )) - unsigned("000" & VideoR(  5 downto 3 ));
                         g_v := unsigned("0" & VideoG(  5 downto 1 )) - unsigned("000" & VideoG(  5 downto 3 ));
@@ -2180,7 +2046,6 @@ begin
 
     -- left audio channel
     pDac_SL <= null                                         when( power_on_reset = '0' )else
-               "ZZZZZZ"                                     when( pseudoStereo = '1' and CmtScro = '0' )else
                DACout & "ZZZZ" & DACout;                    -- multiple DACout lines are used to balance the audio cartridges on Cyclone I machines
 
     -- Cassette Magnetic Tape (CMT) interface / right audio channel
@@ -2197,11 +2062,7 @@ begin
                 else                                        -- CMT data input is always '0' on MSXtR
                     pSltRsv5            <= 'Z';             -- not connected (without external pull-up)
                     CmtIn               <= '0';             -- CMT disabled (default)
-                    if( right_inverse = '1' )then
-                        pDac_SR         <= not DACout & "ZZZZ" & not DACout;
-                    else
-                        pDac_SR         <= DACout & "ZZZZ" & DACout;
-                    end if;
+                    pDac_SR         <= DACout & "ZZZZ" & DACout;
                 end if;
             end if;
         end if;
@@ -2415,10 +2276,10 @@ begin
                         SdrAdr <= "00" & "010" & "0" & "010" & "0" & "000";
                         SdrBa  <= "00";                                             -- bank A
                     else                                                            -- set [row address]
-                        if( RstSeq(4 downto 2) = "010" and warmRESET /= '1' )then
+                        if( RstSeq(4 downto 2) = "010" )then
                             SdrAdr <= "0100000000000";                              -- clear "AB" mark : ESE-SCC1
                             SdrBa  <= "1" & RstSeq(1);                              -- set bank C+D
-                        elsif( RstSeq(4 downto 2) = "011" and warmRESET /= '1' )then
+                        elsif( RstSeq(4 downto 2) = "011" )then
                             SdrAdr <= (others => '0');                              -- clear "AB" mark : ESE-SCC2 >> ESE-RAM
                             SdrBa  <= "1" & RstSeq(1);                              -- set bank C+D
                         elsif( VideoDLClk = '0' )then
@@ -2433,10 +2294,10 @@ begin
                     SdrAdr(10 downto 9) <= "10";                                                            -- A10=1 => enable auto precharge, A9 can be used if SDRAM >= 64 MB (currently not used)
                     -- when A10=1, SdrBa is ignored and all banks are selected
                     -- be careful not to assign SdrBa during auto precharge, otherwise it will cause instability
-                    if( RstSeq(4 downto 1) = "0110" and warmRESET /= '1' )then
+                    if( RstSeq(4 downto 1) = "0110" )then
                         SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
                         SdrAdr(8 downto 0) <= RstSeq(0) & "00000000";                                       -- clear ESE-SCC2 >> ESE-SCC1 (also Mapper(RAM) >> ESE-SCC1-SMN if SDRAM = 8 MB)
-                    elsif( RstSeq(4 downto 1) = "0111" and warmRESET /= '1' )then
+                    elsif( RstSeq(4 downto 1) = "0111" )then
                         SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
                         SdrAdr(8 downto 0) <= (others => '0');                                              -- clear ESE-RAM
                     elsif( VideoDLClk = '0' )then
@@ -2644,12 +2505,11 @@ begin
     U20 : vdp
         -- TH9958 VDP core
         port map(clk21m, reset, VdpReq, open, wrt, adr, VdpDbi, dbo, pVdpInt_n,
-                        open, WeVdp_n, VdpAdr, VrmDbi, VrmDbo, "000", centerYJK_R25_s,
+                        open, WeVdp_n, VdpAdr, VrmDbi, VrmDbo, "000", '1',
                         VideoR, VideoG, VideoB, VideoHS_n, VideoVS_n, VideoCS_n,
-                        VideoDHClk, VideoDLClk, open, interlace_mode, Reso_v, ntsc_pal_type, forced_v_mode, legacy_vga,
-                        vga_int_field, spMaxSpr, "00010", OFFSET_Y);
+                        VideoDHClk, VideoDLClk, open, interlace_mode, Reso_v, '1', '0', legacy_vga,
+                        '0', '0', "00010", "0010011");
 
-    centerYJK_R25_s <= centerYJK_R25_n or (not logo_timeout(1));
 
     U21 : vencode
         port map(clk21m, reset, VideoR, VideoG, videoB, VideoHS_n, VideoVS_n,
@@ -2667,7 +2527,7 @@ begin
 
     U31_2 : megaram
         port map(clk21m, reset, clkena, Scc2Req, Scc2Ack, wrt, adr, Scc2Dbi, dbo,
-                        Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, xmr_ena, Scc2Mmio);
+                        Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, '0', Scc2Mmio);
 
     U32 : eseopll
         port map(clk21m, reset, clkena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
@@ -2716,53 +2576,9 @@ begin
             dbo             => dbo              ,
 
             io40_n          => io40_n           ,
-            io41_id212_n    => io41_id212_n     ,
-            io42_id212      => io42_id212       ,
-            io43_id212      => io43_id212       ,
-            io44_id212      => io44_id212       ,
-
-            PsgVol          => PsgVol           ,
-            MstrVol         => MstrVol          ,
-            OpllVol         => OpllVol          ,
-            SccVol          => SccVol           ,
-
-            Mapper_req      => Mapper_req       ,
-            MegaSD_req      => MegaSD_req       ,
 
             io41_id008_clk  => io41_id008_clk   ,
-            Turbo_sta       => Turbo_sta        ,
-            swioKmap        => swioKmap         ,
-            CmtScro         => CmtScro          ,
-            LightsMode      => LightsMode       ,
-            Red_sta         => Red_sta          ,
-            LastRst_sta     => LastRst_sta      ,
-            RstReq_sta      => RstReq_sta       ,
-            Blink_ena       => Blink_ena        ,
 
-            pseudoStereo    => pseudoStereo     ,
-            ntsc_pal_type   => ntsc_pal_type    ,
-            forced_v_mode   => forced_v_mode    ,
-
-            right_inverse   => right_inverse    ,
-            centerYJK_R25_n => centerYJK_R25_n  ,
-            legacy_sel      => legacy_sel       ,
-            iSlt1_linear    => iSlt1_linear     ,
-            iSlt2_linear    => iSlt2_linear     ,
-
-            vga_scanlines   => vga_scanlines    ,
-
-            xmr_ena         => xmr_ena          ,
-            OFFSET_Y        => OFFSET_Y         ,
-
-            spMaxSpr        => spMaxSpr         ,
-            vga_int_field   => vga_int_field    ,
-            low_scale_n     => low_scale_n      ,
-            safe_mode       => safe_mode        ,
-            portF2_ena      => portF2_ena       ,
-
-            ff_dip_req      => ff_dip_req       ,
-
-            warmRESET       => warmRESET        ,
             ctl_wstb        => ctl_wstb         ,
             ctl_port        => ctl_port         ,
             ctl_data        => ctl_data
@@ -2770,7 +2586,6 @@ begin
 
     U36 : sysctl
         generic map(
-            use_wifi_g      => use_wifi_g     ,
             disp_init_dip_g => disp_init_dip_g
         )
         port map(
@@ -2779,7 +2594,6 @@ begin
             power_on_reset  => power_on_reset   ,
 
             ff_dip_req      => ff_dip_req       ,
-            ff_ldbios_n     => ff_ldbios_n      ,
 
             ctl_wstb        => ctl_wstb         ,
             ctl_port        => ctl_port         ,
@@ -2793,11 +2607,6 @@ begin
             vFKeys          => vFKeys           ,
             full_reset_comb => full_reset_comb  ,
 
-            io41_id212_n    => io41_id212_n     ,
-            io42_id212      => io42_id212       ,
-            io43_id212      => io43_id212       ,
-            io44_id212      => io44_id212       ,
-
             display_mode_req => display_mode_req ,
 
             PsgVol          => PsgVol           ,
@@ -2805,38 +2614,10 @@ begin
             OpllVol         => OpllVol          ,
             SccVol          => SccVol           ,
 
-            Mapper_req      => Mapper_req       ,
-            MegaSD_req      => MegaSD_req       ,
-
             io41_id008_clk  => io41_id008_clk   ,
             Turbo_sta       => Turbo_sta        ,
             swioKmap        => swioKmap         ,
             swioCmt         => swioCmt          ,
-            LightsMode      => LightsMode       ,
-            Red_sta         => Red_sta          ,
-            LastRst_sta     => LastRst_sta      ,
-            RstReq_sta      => RstReq_sta       ,
-            Blink_ena       => Blink_ena        ,
-
-            pseudoStereo    => pseudoStereo     ,
-            ntsc_pal_type   => ntsc_pal_type    ,
-            forced_v_mode   => forced_v_mode    ,
-
-            right_inverse   => right_inverse    ,
-            centerYJK_R25_n => centerYJK_R25_n  ,
-            legacy_sel      => legacy_sel       ,
-            iSlt1_linear    => iSlt1_linear     ,
-            iSlt2_linear    => iSlt2_linear     ,
-
-            vga_scanlines   => vga_scanlines    ,
-
-            xmr_ena         => xmr_ena          ,
-            OFFSET_Y        => OFFSET_Y         ,
-
-            spMaxSpr        => spMaxSpr         ,
-            vga_int_field   => vga_int_field    ,
-            safe_mode       => safe_mode        ,
-            portF2_ena      => portF2_ena       ,
 
             LevCtrl         => LevCtrl          ,
             GreenLvEna      => GreenLvEna       ,
@@ -2844,9 +2625,7 @@ begin
             swioRESET_n     => swioRESET_n      ,
 
             Mapper_ack      => Mapper_ack       ,
-            MegaSD_ack      => MegaSD_ack       ,
-
-            warmRESET       => warmRESET
+            MegaSD_ack      => MegaSD_ack
         );
 
     wifi : if use_wifi_g generate
