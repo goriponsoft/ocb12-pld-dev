@@ -609,7 +609,6 @@ architecture RTL of emsx_top is
     signal  DisplayMode     : std_logic_vector(  1 downto 0 ) := "00";
     signal  display_mode_req : std_logic_vector(  1 downto 0 );
     signal  odd_line_s      : std_logic := '0';
-    signal  Slot1Mode       : std_logic;
     signal  Slot2Mode       : std_logic_vector(  1 downto 0 );
     alias   FullRAM         : std_logic is Mapper_ack;                              -- '0': 2048 KB RAM     '1': 4096 KB RAM
     alias   MmcMode         : std_logic is MegaSD_ack;                              -- '0': disable SD/MMC  '1': enable SD/MMC
@@ -672,13 +671,9 @@ architecture RTL of emsx_top is
     signal  iSltMap         : std_logic;
     signal  jSltMem         : std_logic;
     signal  MemNoWait       : std_logic;
-    signal  iSltScc1        : std_logic;
-    signal  jSltScc1        : std_logic;
     signal  iSltScc2        : std_logic;
     signal  jSltScc2        : std_logic;
     signal  iSltErm         : std_logic;
-    signal  iSltLin1        : std_logic;
-    signal  iSltLin2        : std_logic;
 
     -- BIOS-ROM decode signals
     signal  RomReq          : std_logic;
@@ -798,14 +793,6 @@ architecture RTL of emsx_top is
     signal  PsgAmp          : std_logic_vector(  7 downto 0 );
 
     -- SCC signals
-    signal  Scc1Req         : std_logic;
-    signal  Scc1Ack         : std_logic;
-    signal  Scc1Dbi         : std_logic_vector(  7 downto 0 );
-    signal  Scc1Ram         : std_logic;
-    signal  Scc1Wrt         : std_logic;
-    signal  Scc1Adr         : std_logic_vector( 21 downto 0 );
-    signal  Scc1AmpL        : std_logic_vector( 14 downto 0 );
-
     signal  Scc2Req         : std_logic;
     signal  Scc2Ack         : std_logic;
     signal  Scc2Dbi         : std_logic_vector(  7 downto 0 );
@@ -814,8 +801,6 @@ architecture RTL of emsx_top is
     signal  Scc2Adr         : std_logic_vector( 21 downto 0 );
     signal  Scc2AmpL        : std_logic_vector( 14 downto 0 );
 
-    signal  Scc1Type        : std_logic_vector(  1 downto 0 );
-    signal  Scc1Mmio        : std_logic;
     signal  Scc2Mmio        : std_logic;
     signal  SccMmio         : std_logic;
 
@@ -1031,7 +1016,6 @@ begin
         if( clk21m'event and clk21m = '1' )then
             Kmap            <=  swioKmap;                                               -- keyboard layout assignment
             CmtScro         <=  swioCmt;
-            Slot1Mode       <=  ff_dip_req(3);
             Slot2Mode(1)    <=  ff_dip_req(4);
             Slot2Mode(0)    <=  ff_dip_req(5);
         end if;
@@ -1295,7 +1279,7 @@ begin
                 (ff_dip_req(0)                       ) &    -- Virtual DIP-SW (Auto) + Blink
                 (DisplayMode(1)                      ) &
                 (DisplayMode(0)                      ) &
-                (Slot1Mode                           ) &
+                (ff_dip_req(3)                       ) &
                 (Slot2Mode(1)                        ) &
                 (Slot2Mode(0)                        ) &
                 (FullRAM                             ) &
@@ -1325,8 +1309,7 @@ begin
     pSltInt_n   <=  '0' when( pVdpInt_n = '0' )else
                     'Z';
 
-    pSltSltsl_n <=  '1' when( Scc1Type /= "00" )else
-                    '0' when( pSltMerq_n = '0' and CpuRfsh_n = '1' and PriSltNum = "01" )else
+    pSltSltsl_n <=  '0' when( pSltMerq_n = '0' and CpuRfsh_n = '1' and PriSltNum = "01" )else
                     '1';
 
     pSltSlts2_n <=  '1' when( Slot2Mode /= "00" )else
@@ -1339,7 +1322,6 @@ begin
                     '1' when( pSltIorq_n = '0' and BusDir = '1' )else
                     '1' when( pSltMerq_n = '0' and PriSltNum = "00" )else
                     '1' when( pSltMerq_n = '0' and PriSltNum = "11" )else
-                    '1' when( pSltMerq_n = '0' and PriSltNum = "01" and Scc1Type /= "00" )else
                     '1' when( pSltMerq_n = '0' and PriSltNum = "10" and Slot2Mode /= "00" )else
                     '0';
 
@@ -1518,19 +1500,12 @@ begin
 
         if( reset = '1' )then
 
-            jSltScc1    <= '0';
             jSltScc2    <= '0';
             jSltMem     <= '0';
 
             wrt <= '0';
 
         elsif( clk21m'event and clk21m = '0' )then
-
-            if( mem = '1' and iSltScc1 = '1' )then
-                jSltScc1 <= '1';
-            else
-                jSltScc1 <= '0';
-            end if;
 
             if( mem = '1' and iSltScc2 = '1' )then
                 jSltScc2 <= '1';
@@ -1546,7 +1521,7 @@ begin
                 else                                                    -- disable SD/MMC drive
                     jSltMem <= '0';
                 end if;
-            elsif( mem = '1' and ((iSltMap or rom_main or rom_opll or rom_extd or rom_xbas or rom_free or iSltLin1 or iSltLin2) = '1') )then
+            elsif( mem = '1' and ((iSltMap or rom_main or rom_opll or rom_extd or rom_xbas or rom_free) = '1') )then
                 jSltMem <= '1';
             else
                 jSltMem <= '0';
@@ -1560,11 +1535,11 @@ begin
 
     end process;
 
-    -- internal SCC mapped I/O access (bank/mode registers and wave memory of ESE-SCC1 / ESE-SCC2)
-    SccMmio     <=  (iSltScc1 and Scc1Mmio) or (iSltScc2 and Scc2Mmio);
+    -- internal SCC mapped I/O access (bank/mode registers and wave memory of ESE-SCC2)
+    SccMmio     <=  (iSltScc2 and Scc2Mmio);
 
     -- memory accesses completed by the SDRAM handshake take no fixed wait count
-    MemNoWait   <=  jSltMem or ((iSltScc1 or iSltScc2) and not SccMmio);
+    MemNoWait   <=  jSltMem or (iSltScc2 and not SccMmio);
 
     -- access request, CPU > Components
     req     <=  '1'         when( ((iSltMerq_n = '0') or (iSltIorq_n = '0')) and
@@ -1576,13 +1551,11 @@ begin
 
     -- access acknowledge, Components > CPU
     ack     <=  RamAck      when( RamReq   = '1' )else                  -- ErmAck, MapAck, KanAck
-                Scc1Ack     when( jSltScc1 = '1' )else                  -- Scc1Ack
                 Scc2Ack     when( jSltScc2 = '1' )else                  -- Scc2Ack
                 OpllAck     when( OpllReq  = '1' )else                  -- OpllAck
                 req;                                                    -- PsgAck, PpiAck, VdpAck, RtcAck, ...
 
-    dbi     <=  Scc1Dbi     when( jSltScc1 = '1' )else
-                Scc2Dbi     when( jSltScc2 = '1' )else
+    dbi     <=  Scc2Dbi     when( jSltScc2 = '1' )else
                 RamDbi      when( jSltMem  = '1' )else
                 dlydbi      when( reset    = '0' )else                  -- Modified by KdL, 2025/Jan/24th
                 (others => '1');
@@ -1762,14 +1735,9 @@ begin
                     '0';
     rom_free    <=  mem when( (w_prislt_dec(0) and w_expslt0_dec(3) and w_page_dec(1)) = '1'                                                    )else   -- 0-3 (4000-7FFFh)    16 KB  FREE16KB.ROM / MSXTROPT.ROM
                     '0';
-    -- Slot1
-    iSltScc1    <=  mem when( (w_prislt_dec(1) and (w_page_dec(1) or w_page_dec(2))) = '1' and Scc1Type /= "00"                                 )else   -- 1   (4000-BFFFh)  2048 KB  ESE-SCC1
-                    '0';
-    iSltLin1    <=  '0';    -- Internal Slot1 Linear was removed with ID 212 (step 7b)
     -- Slot2
     iSltScc2    <=  mem when( (w_prislt_dec(2) and (w_page_dec(1) or w_page_dec(2))) = '1' and Slot2Mode /= "00"                                )else   -- 2   (4000-BFFFh)  2048 KB  ESE-SCC2
                     '0';
-    iSltLin2    <=  '0';    -- Internal Slot2 Linear was removed with ID 212 (step 7b)
     -- Slot3-X
     iSltMap     <=  mem when( (w_prislt_dec(3) and w_expslt3_dec(0)) = '1' and adr /= X"FFFF"                                                   )else   -- 3-0 (0000-FFFEh)  4096 KB  Internal Mapper
                     '0';
@@ -1786,7 +1754,7 @@ begin
                     '0';
 
     -- RamX / RamY access request
-    RamReq  <=  Scc1Ram or Scc2Ram or ErmRam or MapRam or RomReq or KanRom;
+    RamReq  <=  Scc2Ram or ErmRam or MapRam or RomReq or KanRom;
 
     -- access request to component
     VdpReq      <=  req when( mem = '0' and adr(7 downto 2) = "100110"                                                  )else '0';  -- I/O:98-9Bh / VDP (V9938/V9958)
@@ -1794,10 +1762,9 @@ begin
     PpiReq      <=  req when( mem = '0' and adr(7 downto 2) = "101010"                                                  )else '0';  -- I/O:A8-ABh / PPI (8255)
     OpllReq     <=  req when( mem = '0' and adr(7 downto 1) = "0111110"                                                 )else '0';  -- I/O:7C-7Dh / OPLL (YM2413)
     KanReq      <=  req when( mem = '0' and adr(7 downto 2) = "110110"                                                  )else '0';  -- I/O:D8-DBh / Kanji-data
-    RomReq      <=  req when( (rom_main or rom_opll or rom_extd or rom_xbas or rom_free or iSltLin1 or iSltLin2) = '1'  )else '0';
+    RomReq      <=  req when( (rom_main or rom_opll or rom_extd or rom_xbas or rom_free) = '1'  )else '0';
     MapReq      <=  req when( mem = '0' and adr(7 downto 2) = "111111"                                                  )else       -- I/O:FC-FFh / Memory-mapper
                     req when( iSltMap  = '1'                                                          )else '0';  -- MEM:       / Memory-mapper
-    Scc1Req     <=  req when( iSltScc1 = '1'                                                                            )else '0';  -- MEM:       / ESE-SCC1
     Scc2Req     <=  req when( iSltScc2 = '1'                                                                            )else '0';  -- MEM:       / ESE-SCC2
     ErmReq      <=  req when( iSltErm  = '1'                                                                            )else '0';  -- MEM:       / ESE-RAM, MegaSD
     RtcReq      <=  req when( mem = '0' and adr(7 downto 1) = "1011010"                                                 )else '0';  -- I/O:B4-B5h / RTC (RP-5C01)
@@ -1986,7 +1953,7 @@ begin
             end if;
 
             -- amplitude ramp of the SCC-I (full range)
-            ff_prescc   <= (Scc1AmpL(14) & Scc1AmpL) + (Scc2AmpL(14) & Scc2AmpL);
+            ff_prescc   <= (Scc2AmpL(14) & Scc2AmpL);
             c_Scc       := ("1" & SccVol) - ("0" & MstrVol);
             if( SccVol = "000" or MstrVol = "111" )then
                 m_SccVol    <= "000";
@@ -2087,15 +2054,10 @@ begin
     -- Slot 0-2 : FM-BIOS               [ D ]02C000-02FFFF (  16 KB)
     -- Slot 0-3 : rom_free(OPT)         [ D ]03C000-03FFFF (  16 KB)
     -- Slot 1   : (EXTERNAL-SLOT)
-    --            / ESE-SCC1-SMN(M4)    [A~B]100000-xFFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 4096 KB / shared with Mapper(RAM) starting from 1024 KB
-    --            / Linear-1-SMN(M4)    [ A ]100000-10FFFF (  64 KB)        <= only for SDRAM < 16 MB + Mapper 4096 KB / shared with ESE-SCC1-SMN(M4)
-    --            / ESE-SCC1-SMN(M2)    [ B ]000000-1FFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 2048 KB
-    --            / Linear-1-SMN(M2)    [ B ]000000-10FFFF (  64 KB)        <= only for SDRAM < 16 MB + Mapper 2048 KB / shared with ESE-SCC1-SMN(M2)
     -- Slot 2   : (EXTERNAL-SLOT)
     --            / ESE-SCC2(L)         [ C ]000000-1FFFFF (2048 KB)        <= alias ESE-SCC2-SMN(L)
-    --            / Linear-2            [ C ]000000-00FFFF (  64 KB)        <= alias Linear-2-SMN / shared with ESE-SCC2(L)
-    --            / ESE-SCC2-SMN(H)(M4) [A~B]100000-xFFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 4096 KB / shared with ESE-SCC1-SMN(M4) in read-only mode
-    --            / ESE-SCC2-SMN(H)(M2) [ B ]000000-1FFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 2048 KB / shared with ESE-SCC1-SMN(M2) in read-only mode
+    --            / ESE-SCC2-SMN(H)(M4) [A~B]100000-xFFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 4096 KB
+    --            / ESE-SCC2-SMN(H)(M2) [ B ]000000-1FFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 2048 KB
     -- Slot 3-0 : Mapper(RAM)           [A+B]000000-1FFFFF (4096 KB)        <= recognized as Main-RAM by the system if Extra-Mapper is disabled
     -- Slot 3-1 : ExtROM + KanjiROM     [ D ]030000-03BFFF (  48 KB)
     -- Slot 3-2 : ESE-RAM: BIOS         [ D ]000000-07FFFF ( 512 KB)        <= MegaSDHC at [ D ]000000-00FFFF (  64 KB) / NEXTOR at [ D ]000000-01FFFF ( 128 KB)
@@ -2108,33 +2070,22 @@ begin
     -- Slot map / SDRAM memory map      (SDRAM 16 MB at least)
     --
     -- Slot 0-1 : Extra-Mapper(RAM)     [A+B]200000-3FFFFF (4096 KB)        <= recognized as Main-RAM by the system if enabled
-    -- Slot 1   : ESE-SCC1              [ C ]200000-3FFFFF (2048 KB)
-    --            / Linear-1            [ C ]200000-20FFFF (  64 KB)        <= shared with ESE-SCC1
-    -- Slot 2   : ESE-SCC2(H)           [ C ]200000-3FFFFF (2048 KB)        <= shared with ESE-SCC1 in read-only mode
+    -- Slot 1   : (EXTERNAL-SLOT)
+    -- Slot 2   : ESE-SCC2(H)           [ C ]200000-3FFFFF (2048 KB)
     -----------------------------------------------------------------
     -- Memo: SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
     --       SdrBa ( 1 downto  0) <= CpuAdr(22 downto 21);
     -----------------------------------------------------------------
     CpuAdr(24 downto 20) <= "00" & "0"  & MapAdr(21 downto 20)              when( iSltMap  = '1' and FullRAM = '1' )else        -- [A+B]0xxxxx => 4096 KB Mapper(RAM)
                             "00" & "00" & MapAdr(20)                        when( iSltMap  = '1' )else                          -- [ A ]0xxxxx => 2048 KB Mapper(RAM)
-                            "00" & "100"                                    when( iSltLin2 = '1' )else                          -- [ C ]0xxxxx =>   64 KB Linear over ESE-SCC2(L) / ESE-SCC2-SMN(L)
                             "0" & Scc2Adr(21) & "10" & Scc2Adr(20)          when( iSltScc2 = '1' )else                          -- [ C ]0xxxxx => 4096 KB ESE-SCC2(L) + ESE-SCC2(H)
-                            "01" & "100"                                    when( iSltLin1 = '1' )else                          -- [ C ]2xxxxx =>   64 KB Linear over ESE-SCC1
-                            "01" & "10" & Scc1Adr(20)                       when( iSltScc1 = '1' )else                          -- [ C ]2xxxxx => 2048 KB ESE-SCC1
                             "00" & "110";                                                                                       -- [ D ]0xxxxx => 1024 KB ESE-RAM
 
     CpuAdr(19 downto  0) <= MapAdr(19 downto  0)                            when( iSltMap  = '1' )else
                                                                                                                                 -- [A+B]000000-1FFFFF (4096 KB) Internal Slot3-0
-                            "0000"   & adr(15 downto  0)                    when( iSltLin1 = '1' or iSltLin2 = '1' )else        -- [ C ]000000-00FFFF (  64 KB) Internal Slot2 Linear
-                                                                                                                                -- [ C ]200000-20FFFF (  64 KB) Internal Slot1 Linear
-                                                                                                                                -- [ A ]100000-10FFFF (  64 KB) Internal Slot1 Linear   <= only for SDRAM < 16 MB + Mapper 4096 KB
-                                                                                                                                -- [ B ]000000-00FFFF (  64 KB) Internal Slot1 Linear   <= only for SDRAM < 16 MB + Mapper 2048 KB
                             Scc2Adr(19 downto  0)                           when( iSltScc2 = '1' )else                          -- [ C ]000000-3FFFFF (4096 KB) Internal Slot2
                                                                                                                                 -- [CAB]000000-xFFFFF (4096 KB) Internal Slot2          <= only for SDRAM < 16 MB + Mapper 4096 KB
                                                                                                                                 -- [C+B]000000-1FFFFF (4096 KB) Internal Slot2          <= only for SDRAM < 16 MB + Mapper 2048 KB
-                            Scc1Adr(19 downto  0)                           when( iSltScc1 = '1' )else                          -- [ C ]200000-3FFFFF (2048 KB) Internal Slot1
-                                                                                                                                -- [A~B]100000-xFFFFF (2048 KB) Internal Slot1          <= only for SDRAM < 16 MB + Mapper 4096 KB
-                                                                                                                                -- [ B ]000000-1FFFFF (2048 KB) Internal Slot1          <= only for SDRAM < 16 MB + Mapper 2048 KB
                             ErmAdr                                          when( iSltErm  = '1' )else                          -- [ D ]000000-07FFFF (1024 KB) Internal Slot3-2
                             "00100"  & adr(14 downto  0)                    when( rom_main = '1' )else                          -- [ D ]020000-027FFF (  32 KB) Internal Slot0-0
                             "001010" & adr(13 downto  0)                    when( rom_xbas = '1' )else                          -- [ D ]028000-02BFFF (  16 KB) Internal Slot3-3
@@ -2157,7 +2108,6 @@ begin
     -- SdrSta = "111" => write vdp
     ----------------------------------------------------------------
     w_wrt_req   <=  (RamReq and (
-                        (Scc1Wrt and iSltScc1 ) or
                         (Scc2Wrt and iSltScc2 ) or
                         (ErmWrt  and iSltErm  ) or
                         (MapWrt  and iSltMap  )));
@@ -2278,7 +2228,7 @@ begin
                         SdrBa  <= "00";                                             -- bank A
                     else                                                            -- set [row address]
                         if( RstSeq(4 downto 2) = "010" )then
-                            SdrAdr <= "0100000000000";                              -- clear "AB" mark : ESE-SCC1
+                            SdrAdr <= "0100000000000";                              -- clear "AB" mark
                             SdrBa  <= "1" & RstSeq(1);                              -- set bank C+D
                         elsif( RstSeq(4 downto 2) = "011" )then
                             SdrAdr <= (others => '0');                              -- clear "AB" mark : ESE-SCC2 >> ESE-RAM
@@ -2297,7 +2247,7 @@ begin
                     -- be careful not to assign SdrBa during auto precharge, otherwise it will cause instability
                     if( RstSeq(4 downto 1) = "0110" )then
                         SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
-                        SdrAdr(8 downto 0) <= RstSeq(0) & "00000000";                                       -- clear ESE-SCC2 >> ESE-SCC1 (also Mapper(RAM) >> ESE-SCC1-SMN if SDRAM = 8 MB)
+                        SdrAdr(8 downto 0) <= RstSeq(0) & "00000000";                                       -- clear ESE-SCC2 >> Slot 1 area (also Mapper(RAM) >> Slot 1 area if SDRAM = 8 MB)
                     elsif( RstSeq(4 downto 1) = "0111" )then
                         SdrAdr(12 downto 11) <= CpuAdr(24 downto 23);
                         SdrAdr(8 downto 0) <= (others => '0');                                              -- clear ESE-RAM
@@ -2520,13 +2470,7 @@ begin
         port map(clk21m, reset, clkena, PsgReq, open, wrt, adr, PsgDbi, dbo,
                         pJoyA, pStrA, pJoyB, pStrB, Kana, CmtIn, w_key_mode, PsgAmp);
 
-    U31_1 : megaram
-        port map(clk21m, reset, clkena, Scc1Req, Scc1Ack, wrt, adr, Scc1Dbi, dbo,
-                        Scc1Ram, Scc1Wrt, Scc1Adr, RamDbi, open, Scc1Type, Scc1AmpL, open, '0', Scc1Mmio);
-
-    Scc1Type <= Slot1Mode & "0";
-
-    U31_2 : megaram
+    U31 : megaram
         port map(clk21m, reset, clkena, Scc2Req, Scc2Ack, wrt, adr, Scc2Dbi, dbo,
                         Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, '0', Scc2Mmio);
 
