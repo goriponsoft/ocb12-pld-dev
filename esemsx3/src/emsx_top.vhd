@@ -539,7 +539,7 @@ architecture RTL of emsx_top is
 
     component sysctl
         generic(
-            disp_init_dip_g : boolean := false    -- Display mode power-on initial: true = DIP-SW2/3 (Video Output) selection, false = fixed VGA
+            disp_init_dip_g : boolean := false    -- Display mode power-on initial: true = DIP-SW1/2 (Video Output) selection, false = fixed VGA
         );
         port(
             clk21m          : in    std_logic;
@@ -568,7 +568,6 @@ architecture RTL of emsx_top is
             SccVol          : out   std_logic_vector(  2 downto 0 );            -- SCC-I Volume
 
             io41_id008_clk  : out   std_logic_vector(  1 downto 0 );            -- $41 ID008 clock select   :   "11"=3.58MHz, "10"=5.37MHz, "01"=7.16MHz, "00"=10.74MHz
-            Turbo_sta       : out   std_logic;                                  -- Turbo clock state        :   0=3.58MHz, 1=Faster clock is selected
             swioKmap        : out   std_logic;                                  -- Keyboard layout selector
             swioCmt         : out   std_logic;                                  -- CMT enabler              :   This toggle is used for the Internal OPL3 on SM-X, SX-2 and SX-E
 
@@ -597,7 +596,6 @@ architecture RTL of emsx_top is
     signal  GreenLvEna      : std_logic;
     signal  swioRESET_n     : std_logic := '1';
     signal  full_reset_comb : std_logic;
-    signal  Turbo_sta       : std_logic;
     signal  ctl_wstb        : std_logic;
     signal  ctl_port        : std_logic_vector(  2 downto 0 );
     signal  ctl_data        : std_logic_vector(  7 downto 0 );
@@ -854,6 +852,7 @@ architecture RTL of emsx_top is
     signal  GreenLv_cnt     : std_logic_vector(  3 downto 0 );                      -- green level counter
     alias   FadedRed        : std_logic is ff_clk21m_cnt(0);
     alias   FadedGreen      : std_logic is ff_clk21m_cnt(12);
+    signal  TurboBright     : std_logic;                                            -- DIP-SW6 seat LED brightness (duty cycle by the selected CPU clock)
 
     -- w_10hz with LFSR counter
     signal  w_10hz_lfsr     : std_logic_vector( 21 downto 0 ) := (others => '0');
@@ -1017,8 +1016,8 @@ begin
         if( clk21m'event and clk21m = '1' )then
             Kmap            <=  swioKmap;                                               -- keyboard layout assignment
             CmtScro         <=  swioCmt;
-            Slot2Mode(1)    <=  ff_dip_req(4);
-            Slot2Mode(0)    <=  ff_dip_req(5);
+            Slot2Mode(1)    <=  ff_dip_req(7);
+            Slot2Mode(0)    <=  ff_dip_req(6);
         end if;
     end process;
 
@@ -1241,6 +1240,13 @@ begin
         end if;
     end process;
 
+    -- DIP-SW6 seat LED brightness : duty cycle by the selected CPU clock
+    TurboBright <=  '1'                                         when( io41_id008_clk = "00" )else   -- 10.74MHz : 100%
+                    ff_clk21m_cnt(12) and ff_clk21m_cnt(13)     when( io41_id008_clk = "01" )else   --  7.16MHz : 25%
+                    ff_clk21m_cnt(12) and ff_clk21m_cnt(13) and ff_clk21m_cnt(14) and ff_clk21m_cnt(15)
+                                                                when( io41_id008_clk = "10" )else   --  5.37MHz : 6.25%
+                    '0';                                                                                    --  3.58MHz : Off
+
     -- blink assignment (specific for 1chipMSX)
     process( clk21m )
     begin
@@ -1257,8 +1263,8 @@ begin
     -- power LED assignment (specific for 1chipMSX)
     pLedPwr <=  (clk21m                              )      -- pLedPwr test on reset
                                                             when( power_on_reset = '0' or iSltRst_n = '0' )else
-                (FadedRed                            )      -- On
-                                                            when( Paus = '0' and Turbo_sta = '1' and GreenLv_cnt = "0000" )else
+                (MmcEnaLed                           )      -- SD/MMC access lamp
+                                                            when( Paus = '0' and GreenLv_cnt = "0000" )else
                 ('0'                                 );     -- Off
 
     -- LEDs assignment (specific for 1chipMSX)
@@ -1277,13 +1283,13 @@ begin
                 (GreenLv(1)     and FadedGreen       ) &
                 (GreenLv(0)     and FadedGreen       )      when( GreenLv_cnt /= "0000" )else
 
-                (MmcEnaLed                           ) &    -- Blink + Virtual DIP-SW (Auto)
-                (FullRAM        and FadedGreen       ) &
-                (Slot2Mode(0)   and FadedGreen       ) &
-                (Slot2Mode(1)   and FadedGreen       ) &
+                (ff_dip_req(7)  and FadedGreen       ) &    -- Virtual DIP-SW (Auto)
+                (ff_dip_req(6)  and FadedGreen       ) &
+                (TurboBright                         ) &
+                (ff_dip_req(4)  and FadedGreen       ) &
                 (ff_dip_req(3)  and FadedGreen       ) &
-                (DisplayMode(0) and FadedGreen       ) &
-                (DisplayMode(1) and FadedGreen       ) &
+                (ff_dip_req(2)  and FadedGreen       ) &
+                (ff_dip_req(1)  and FadedGreen       ) &
                 (ff_dip_req(0)  and FadedGreen       );
 
     -- DIP-SW latch
@@ -2561,7 +2567,6 @@ begin
             SccVol          => SccVol           ,
 
             io41_id008_clk  => io41_id008_clk   ,
-            Turbo_sta       => Turbo_sta        ,
             swioKmap        => swioKmap         ,
             swioCmt         => swioCmt          ,
 
