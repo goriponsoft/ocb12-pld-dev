@@ -109,7 +109,7 @@ begin
     SccVol          <=  SccVol_i;
     swioCmt         <=  swioCmt_i;
     Turbo_sta       <=  Turbo_sta_i;
-    swioKmap        <=  '1';                -- Keyboard Layout to Default (fixed: the write path was removed with ID 212)
+    swioKmap        <=  ff_dip_req(3);      -- Keyboard Layout is the DIP-SW4 selection ('0' = Japanese-106 / '1' = English-101)
 
     Turbo_sta_i <=  '0' when( io41_id008_clk_i = "11" )else '1';              -- '1' on any clock faster than 3.58MHz
     DipTurboClk <=  DIP_TURBO_CLK when( ff_dip_req(0) = '1' )else "11";     -- DIP-SW1 sets the boot time clock only
