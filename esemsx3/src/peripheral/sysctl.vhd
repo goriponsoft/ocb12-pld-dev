@@ -123,7 +123,7 @@ begin
 
                 -- Cold Reset
                 swioRESET_n     <=  '1';                    -- End of Reset pulse
-                Mapper_ack      <=  ff_dip_req(2);      -- Prevent system crash using DIP-SW3
+                Mapper_ack      <=  not ff_dip_req(2);  -- DIP-SW3: OFF = 4096K (standard), ON = 2048K for ROM images that misbehave with 4MB; captured on Cold Reset to prevent system crash
                 MegaSD_ack      <=  ff_dip_req(4);      -- Prevent system crash using DIP-SW5
                 io41_id008_clk_i <=  DipTurboClk;       -- CPU Clock is set by DIP-SW6 (Turbo)
                 PsgVol_i        <=  "100";              -- Default PSG Volume
