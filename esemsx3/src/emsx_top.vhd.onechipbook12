@@ -80,7 +80,7 @@ entity emsx_top is
         pSltM1_n        : inout std_logic;
         pSltMerq_n      : inout std_logic;
 
-        pSltRsv5        : inout std_logic;                                      -- Reserved
+        pSltRsv5        : inout std_logic;                                      -- Slot 2 SLTSL (OneChipBook: cartridge connector pin 5)
         pSltRsv16       : inout std_logic;                                      -- Reserved (with external pull-up)
         pSltSw1         : inout std_logic;                                      -- Reserved
         pSltSw2         : inout std_logic;                                      -- Reserved
@@ -1327,7 +1327,15 @@ begin
     pSltSltsl_n <=  '0' when( pSltMerq_n = '0' and CpuRfsh_n = '1' and PriSltNum = "01" )else
                     '1';
 
-    pSltSlts2_n <=  '1' when( Slot2Mode /= "00" )else
+    -- OneChipBook: PIN_121 reaches a cartridge connector through the JP1 jumper, which
+    -- swaps the two SLTSL lines between the external slot and the internal card slot.
+    -- It carries the SLTSL of the internal card slot (0-1).
+    pSltSlts2_n <=  '0' when( pSltMerq_n = '0' and CpuRfsh_n = '1' and PriSltNum = "00" and ExpSltNum0 = "01" )else
+                    '1';
+
+    -- OneChipBook: the reserved pin 5 of the cartridge connector carries the SLTSL of slot 2,
+    -- so that a two-slot adapter card can provide the second slot on this pin.
+    pSltRsv5    <=  '1' when( Slot2Mode /= "00" )else
                     '0' when( pSltMerq_n = '0' and CpuRfsh_n = '1' and PriSltNum = "10" )else
                     '1';
 
@@ -1335,7 +1343,7 @@ begin
 
     BusDir_o    <=  '0' when( pSltRd_n = '1' )else
                     '1' when( pSltIorq_n = '0' and BusDir = '1' )else
-                    '1' when( pSltMerq_n = '0' and PriSltNum = "00" )else
+                    '1' when( pSltMerq_n = '0' and PriSltNum = "00" and (ExpSltNum0 /= "01" or adr = X"FFFF") )else
                     '1' when( pSltMerq_n = '0' and PriSltNum = "11" )else
                     '1' when( pSltMerq_n = '0' and PriSltNum = "10" and Slot2Mode /= "00" )else
                     '0';
@@ -1343,7 +1351,6 @@ begin
     pSltDat     <=  dbi when( BusDir_o = '1' )else
                     (others => 'Z');
 
-    pSltRsv5    <=  'Z';
     pSltRsv16   <=  'Z';
     pSltSw1     <=  'Z';
     pSltSw2     <=  'Z';
