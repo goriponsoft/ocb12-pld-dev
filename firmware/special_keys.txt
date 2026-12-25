@@ -1,4 +1,4 @@
-List of DIP-SW and Special Keys (v3.9.2)
+List of DIP-SW and Special Keys
 ========================================
 
 GAMING-SPACEBAR     <=  [WIN]
@@ -14,8 +14,7 @@ Cartridge Slot-2    <=  [DIP-SW7/8] only
 Internal Mapper     <=  [DIP-SW3] only
 Internal MegaSD     <=  [DIP-SW5] only
 Blackout Mode       <=  [PAUSE]
-CMT                 <=  [SCRLK] on Cyclone I series     { 1chipMSX, Zemmix Neo (KR), Zemmix Neo BR, SX-1 (regular) and [SX-1 Mini/Mini+] }
-Internal OPL3       <=  [SCRLK] on Cyclone IV-E series  { SM-X (regular), SX-2 and SX-E }
+CMT                 <=  [SCRLK]
 
 CANCEL              <=  [RALT]
 EXECUTE             <=  [RCTRL]
@@ -30,14 +29,6 @@ System Reset        <=  [HARD RESET KEY]    Three actions are possible:
                                             1. with a short click you can perform a cold reset;
                                             2. with a long click you can perform a full reset and reload SDBIOS (or EPBIOS if it doesn’t exist);
                                             3. with one more click you can cancel the loading of SDBIOS to start EPBIOS instead.
+                                            Note: on OneChipBook-12 the reset key is the [Fn+R] combination and cannot be held
+                                            down (it only emits a fixed-length pulse), so the long click (2) is not available.
 
-Extra Keys on Cyclone IV-E Series
-=================================
-
-Autofire ON/OFF     <=  [LCTRL+SHIFT+PGDOWN]
-Autofire Speed      <=  [LCTRL+PGUP/PGDOWN]
-Autofire Status LED <=  [LCTRL+SHIFT+PGUP]  Autofire activates a blinking LED that can be turned off with this key combination.
-
-
-______________
-KdL 2025.06.29
