@@ -53,6 +53,7 @@ set_global_assignment -name VHDL_FILE src/sound/dac/esepwm.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/fifo.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/kanji.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/keymap.vhd
+set_global_assignment -name VHDL_FILE src/peripheral/keymap_package.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/mapper.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/midi.vhd
 set_global_assignment -name VHDL_FILE src/peripheral/ram.vhd

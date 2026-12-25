@@ -72,12 +72,9 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_unsigned.all;
+use work.keymap_package.all;
 
 entity keymap is
-  generic(
-    use_fpga_pin17      : std_logic := '1';
-    blt_key_layout      : std_logic := '0'
-  );
   port (
     adr : in std_logic_vector(10 downto 0);
     clk : in std_logic;

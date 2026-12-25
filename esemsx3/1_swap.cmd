@@ -21,6 +21,8 @@ del "__1chipmsx__"
 rem.>"__onechipbook12__"
 cd src\peripheral\
 rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
+ren keymap_package.vhd keymap_package.vhd.1chipmsx >nul 2>nul
+ren keymap_package.vhd.onechipbook12 keymap_package.vhd >nul 2>nul
 cd ..
 ren emsx_top.vhd emsx_top.vhd.1chipmsx >nul 2>nul
 ren emsx_top.vhd.onechipbook12 emsx_top.vhd >nul 2>nul
@@ -41,6 +43,8 @@ del "__onechipbook12__"
 rem.>"__1chipmsx__"
 cd src\peripheral\
 rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
+ren keymap_package.vhd keymap_package.vhd.onechipbook12 >nul 2>nul
+ren keymap_package.vhd.1chipmsx keymap_package.vhd >nul 2>nul
 cd ..
 ren emsx_top.vhd emsx_top.vhd.onechipbook12 >nul 2>nul
 ren emsx_top.vhd.1chipmsx emsx_top.vhd >nul 2>nul
