@@ -13,11 +13,8 @@ For 1chipMSX, Zemmix Neo, SX-1 (regular) and SX-1 Mini/Mini+,
 
 A:\>FLASH EMSX_TOP.PLD
   or
-A:\>FLASH EMSX_TOP.PLD #1A2B3C  (the optional second parameter is for "Custom Setup")
-  or
 A:\>SET EXPERT ON
 A:\>PLDFLASH EMSX_TOP.PLD
-A:\>SETSMART #1A2B3C  (optional)
 
 At the end of the procedure, it will be necessary to turn off the machine to make the changes.
 
@@ -41,6 +38,9 @@ At the end of the procedure, it will be necessary to turn off the machine to mak
 
 Custom Setup
 ------------
+Note: Custom Setup is not available on the 1st Gen OCB12-PLD firmware, because the smart-command
+device has been removed. The description below applies to 2nd Gen machines.
+
 Starting with OCM-PLD v3.9.2, an additional update process has been made available that allows saving a series of smart commands
 to the EPCS so they are executed upon machine startup. This process can be carried out during the firmware flash or at a later time
 using the SETSMART command.

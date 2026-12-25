@@ -87,9 +87,7 @@ begin
     begin
         if( clk21m'event and clk21m = '1' )then
             if( reset = '1' )then
-
---              io40_n          <=  "11111111";             -- The reset of Port $40 is managed by IPL-ROM
-
+                -- io40_n is not reset here: the reset of Port $40 is managed by IPL-ROM
             else
                 -- in assignment: 'Port $40 [ID Manufacturers/Devices]' (read_n/write)
                 if( req = '1' and wrt = '1' and (adr(3 downto 0) = "0000") )then

@@ -986,7 +986,7 @@ begin
         end if;
     end process;
 
-    -- virtual DIP-SW assignment (1/2)
+    -- CPU clock selection
     process( clk21m )
     begin
         if( clk21m'event and clk21m = '0' )then
@@ -1009,7 +1009,7 @@ begin
         end if;
     end process;
 
-    -- virtual DIP-SW assignment (2/2)
+    -- Kmap / CmtScro / Slot2Mode assignment
     process( clk21m )
     begin
         if( clk21m'event and clk21m = '1' )then
@@ -1282,7 +1282,7 @@ begin
                 (GreenLv(6)                          ) &
                 (MmcEnaLed                           )      when( GreenLv_cnt /= "0000" )else
 
-                (ff_dip_req(7)                       ) &    -- Virtual DIP-SW (Auto)
+                (ff_dip_req(7)                       ) &    -- DIP-SW mirror
                 (ff_dip_req(6)                       ) &
                 (TurboBright                         ) &
                 (ff_dip_req(4)                       ) &
@@ -2059,23 +2059,21 @@ begin
     -- Slot 3-3 : XBASIC                [ D ]028000-02BFFF (  16 KB)
     -- Slot 0-2 : FM-BIOS               [ D ]02C000-02FFFF (  16 KB)
     -- Slot 0-3 : rom_free(OPT)         [ D ]03C000-03FFFF (  16 KB)
+    -- Slot 0-1 : (INTERNAL CARD SLOT)
     -- Slot 1   : (EXTERNAL-SLOT)
     -- Slot 2   : (EXTERNAL-SLOT)
-    --            / ESE-SCC2(L)         [ C ]000000-1FFFFF (2048 KB)        <= alias ESE-SCC2-SMN(L)
-    --            / ESE-SCC2-SMN(H)(M4) [A~B]100000-xFFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 4096 KB
-    --            / ESE-SCC2-SMN(H)(M2) [ B ]000000-1FFFFF (2048 KB)        <= only for SDRAM < 16 MB + Mapper 2048 KB
-    -- Slot 3-0 : Mapper(RAM)           [A+B]000000-1FFFFF (4096 KB)        <= recognized as Main-RAM by the system if Extra-Mapper is disabled
+    --            / ESE-SCC2(L)         [ C ]000000-1FFFFF (2048 KB)
+    -- Slot 3-0 : Mapper(RAM)           [A+B]000000-1FFFFF (4096 KB)        <= recognized as Main-RAM by the system
     -- Slot 3-1 : ExtROM + KanjiROM     [ D ]030000-03BFFF (  48 KB)
     -- Slot 3-2 : ESE-RAM: BIOS         [ D ]000000-07FFFF ( 512 KB)        <= MegaSDHC at [ D ]000000-00FFFF (  64 KB) / NEXTOR at [ D ]000000-01FFFF ( 128 KB)
     --            ESE-RAM: FREE         [ D ]080000-0FF3FF ( 509 KB)        <= originally intended for RAMDISK but not implemented
-    --            ESE-RAM: IPL-ROM(hex) [ D ]0FF400-0FFFFF (   3 KB)        <= 2944 bytes for IPL-ROM + 128 bytes for IGX Smart Profile
+    --            ESE-RAM: IPL-ROM(hex) [ D ]0FF400-0FFFFF (   3 KB)        <= 2944 bytes for IPL-ROM + 128 bytes reserved
     -- Slot 3-3 : IPL-ROM(preloader)    (blockRAM: < 3 KB, see IPLROM*.ASM) <= swapped with XBASIC at boot time
     -- VRAM     : VRAM                  [ D ]100000-1FFFFF (1024 KB)
     -- I/O      : Kanji-data            [ D ]040000-07FFFF ( 256 KB)
     -----------------------------------------------------------------
     -- Slot map / SDRAM memory map      (SDRAM 16 MB at least)
     --
-    -- Slot 0-1 : Extra-Mapper(RAM)     [A+B]200000-3FFFFF (4096 KB)        <= recognized as Main-RAM by the system if enabled
     -- Slot 1   : (EXTERNAL-SLOT)
     -- Slot 2   : ESE-SCC2(H)           [ C ]200000-3FFFFF (2048 KB)
     -----------------------------------------------------------------

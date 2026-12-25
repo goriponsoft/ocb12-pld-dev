@@ -381,7 +381,7 @@ constant rom_int_cnv : rom_1024 := (
 -- F9     ($01)     : [PSG Vol]    ($3F)
 -- F10    ($09)     : [SCC Vol]    ($2F)
 -- F11    ($78)     : [FM Vol]     ($1F)
--- F12    ($07)     : [CPU Spd]    ($0F) ** FN+F11 / FN+F
+-- F12    ($07)     : [not assigned] ($0F) ** FN+F11 / FN+F
 -- PgUp   ($E0 $7D) : [Mas Vol+]   ($5F) ** FN+Up
 -- PgDn   ($E0 $7A) : [Mas Vol-]   ($4F) ** FN+Down
 -- PrtScr ($E0 $7C) : [Video Chg.] ($6F)
@@ -544,7 +544,7 @@ constant rom_int_ntv : rom_512 := (
 -- F9     ($01)     : [PSG Vol]    ($3F)
 -- F10    ($09)     : [SCC Vol]    ($2F)
 -- F11    ($78)     : [FM Vol]     ($1F)
--- F12    ($07)     : [CPU Spd]    ($0F) ** FN+F11 / FN+F
+-- F12    ($07)     : [not assigned] ($0F) ** FN+F11 / FN+F
 -- PgUp   ($E0 $7D) : [Mas Vol+]   ($5F) ** FN+Up
 -- PgDn   ($E0 $7A) : [Mas Vol-]   ($4F) ** FN+Down
 -- PrtScr ($E0 $7C) : [Video Chg.] ($6F)

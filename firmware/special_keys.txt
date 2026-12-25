@@ -17,14 +17,12 @@ Blackout Mode       <=  [PAUSE]
 CMT                 <=  [SCRLK] on Cyclone I series     { 1chipMSX, Zemmix Neo (KR), Zemmix Neo BR, SX-1 (regular) and [SX-1 Mini/Mini+] }
 Internal OPL3       <=  [SCRLK] on Cyclone IV-E series  { SM-X (regular), SX-2 and SX-E }
 
-CANCEL              <=  [RALT]              If held down during BIOS loading, it will toggle Slot0 between Expanded and Primary mode.
-EXECUTE             <=  [RCTRL]             If held down during BIOS loading, it will toggle Extra-Mapper 4096KB between off and on.
-                                            Since Extra-Mapper is located in Slot0-1, [RCTRL] cannot be used together with [RALT].
+CANCEL              <=  [RALT]
+EXECUTE             <=  [RCTRL]
 
 Safe Mode           <=  [DEL]               If held down during BIOS loading, it temporarily restores all defaults.
                                             Use if the smart profile is not configured correctly or prevents access to the SD card.
 
-Cold Reset          <=  [LCTRL+F12]         It acts like the GETRESET /C command.
 Full Reset          <=  [LCTRL+SHIFT+F12]   It acts like the GETRESET /F command.
                                             Due to hardware limitations, these functions are unable to reset cartridges on 1st Gen machines.
 
