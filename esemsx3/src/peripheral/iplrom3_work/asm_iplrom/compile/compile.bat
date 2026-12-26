@@ -1,6 +1,10 @@
 @echo off
 call :cleanup
 
+@rem --- IPL-ROM 304k hex: this script assumes the tree is in the 1chipMSX
+@rem --- state (see '1_swap.cmd'): the standard build goes to the active
+@rem --- 'iplrom_304k.hex', the OneChipBook-12 build is parked.
+
 @rem ==========================================================================
 @rem  1st generation
 @rem ==========================================================================
@@ -27,6 +31,14 @@ bin2hex hex_iplrom_304k_rev300.bin iplrom_body_304k.hex >nul
 copy /b iplrom_header_304k.hex+iplrom_body_304k.hex ..\..\hex_iplrom\iplrom_304k.hex >nul
 )
 ren zma.log zma_304k_hex.log
+
+echo.&echo [ hex standard icon 304k - OneChipBook-12 ]
+zma.exe ../hex_iplrom_304k_rev300_onechipbook12.asm hex_iplrom_304k_rev300_onechipbook12.bin
+if %ERRORLEVEL% == 0 (
+bin2hex hex_iplrom_304k_rev300_onechipbook12.bin iplrom_body_304k_book.hex >nul
+copy /b iplrom_header_304k.hex+iplrom_body_304k_book.hex ..\..\hex_iplrom\iplrom_304k.hex.backslash.onechipbook12 >nul
+)
+ren zma.log zma_304k_hex_book.log
 
 echo.&echo [ IPL standard icon 304k ]
 zma.exe ../ipl_iplrom_304k_rev300.asm ..\..\ipl_iplrom\GEN1ROM.IPL

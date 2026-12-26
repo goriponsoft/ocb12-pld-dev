@@ -19,7 +19,7 @@ Programmed by t.hara
 00f002: 30 03
 
 [	LD [ BIOS_UPDATING ] , A] Z80:14cyc, R800:6cyc
-00f004: 32 e2 f5
+00f004: 32 e4 f5
 
 [NOT_POWER_ON_RESET :]
 	label address: 0x00f007
@@ -31,7 +31,7 @@ Programmed by t.hara
 00f007: 31 ff ff
 
 [	LD BC , END_OF_CODE - INIT_STACK] Z80:11cyc, R800:3cyc
-00f00a: 01 c2 05
+00f00a: 01 c4 05
 
 [	LD DE , INIT_STACK] Z80:11cyc, R800:3cyc
 00f00d: 11 17 f0
@@ -59,7 +59,7 @@ Programmed by t.hara
 	global label address: 0x00f017
 
 [	LD HL , VDP_CONTROL_REGS] Z80:11cyc, R800:3cyc
-00f017: 21 77 f4
+00f017: 21 79 f4
 
 [	LD BC , ( ( VDP_CONTROL_REGS_END - VDP_CONTROL_REGS ) << 8 ) | VDP_PORT1] Z80:11cyc, R800:3cyc
 00f01a: 01 99 12
@@ -238,13 +238,13 @@ Programmed by t.hara
 	label address: 0x00f075
 
 [	CALL SD_INITIALIZE] Z80:18cyc, R800:5cyc
-00f075: cd 62 f3
+00f075: cd 64 f3
 
 [CHECK_ALREADY_LOADED ::]
 	global label address: 0x00f078
 
 [	LD A , [ BIOS_UPDATING ]] Z80:14cyc, R800:6cyc
-00f078: 3a e2 f5
+00f078: 3a e4 f5
 
 [	CP A , 0XD4] Z80:8cyc, R800:2cyc
 00f07b: fe d4
@@ -259,13 +259,13 @@ Programmed by t.hara
 00f082: 28 0b
 
 [	CALL AB_CHECK] Z80:18cyc, R800:5cyc
-00f084: cd 99 f2
+00f084: cd 9b f2
 
 [	JR NZ , FORCE_BIOS_LOAD_FROM_SDCARD] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
 00f087: 20 03
 
 [	JP BOOT_UP_BIOS] Z80:11cyc, R800:5cyc
-00f089: c3 4a f2
+00f089: c3 4c f2
 
 [FORCE_BIOS_LOAD_FROM_SDCARD ::]
 	global label address: 0x00f08c
@@ -286,10 +286,10 @@ Programmed by t.hara
 	global label address: 0x00f094
 
 [	CALL VDP_PUT_ICON] Z80:18cyc, R800:5cyc
-00f094: cd c3 f5
+00f094: cd c5 f5
 
 [	LD [ BIOS_UPDATING ] , A] Z80:14cyc, R800:6cyc
-00f097: 32 e2 f5
+00f097: 32 e4 f5
 
 [	HALT] Z80:5cyc, R800:2cyc and wait interrupt
 00f09a: 76
@@ -422,22 +422,22 @@ Programmed by t.hara
 00f0c3: 3e 1d
 
 [	LD [ ANIMATION_ID + 2 ] , A] Z80:14cyc, R800:6cyc
-00f0c5: 32 e5 f5
+00f0c5: 32 e7 f5
 
 [	LD A , ICON_SD_ANI + 2] Z80:8cyc, R800:2cyc
 00f0c8: 3e 1f
 
 [	LD [ ANIMATION_ID + 1 ] , A] Z80:14cyc, R800:6cyc
-00f0ca: 32 e4 f5
+00f0ca: 32 e6 f5
 
 [	LD A , ICON_SD_CARD] Z80:8cyc, R800:2cyc
 00f0cd: 3e 0d
 
 [	LD [ ANIMATION_ID ] , A] Z80:14cyc, R800:6cyc
-00f0cf: 32 e3 f5
+00f0cf: 32 e5 f5
 
 [	CALL VDP_PUT_ICON] Z80:18cyc, R800:5cyc
-00f0d2: cd c3 f5
+00f0d2: cd c5 f5
 
 [SD_FIRST_PROCESS :]
 	label address: 0x00f0d5
@@ -455,7 +455,7 @@ Programmed by t.hara
 00f0da: 21 00 c0
 
 [	CALL SD_READ_SECTOR] Z80:18cyc, R800:5cyc
-00f0dd: cd 3f f4
+00f0dd: cd 41 f4
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
 00f0e0: d8
@@ -524,7 +524,7 @@ Programmed by t.hara
 00f0f9: 21 00 c0
 
 [	CALL SD_READ_SECTOR] Z80:18cyc, R800:5cyc
-00f0fc: cd 3f f4
+00f0fc: cd 41 f4
 
 [SD_CARD_IS_FAT :]
 	label address: 0x00f0ff
@@ -584,7 +584,7 @@ Programmed by t.hara
 00f116: 2a 16 c0
 
 [	LD [ REMAIN_FAT_SECTORS ] , HL] Z80:17cyc, R800:7cyc
-00f119: 22 d9 f5
+00f119: 22 db f5
 
 [	LD HL , [ BUFFER + PBR_ROOT_ENTRIES ]] Z80:17cyc, R800:7cyc
 00f11c: 2a 11 c0
@@ -629,10 +629,10 @@ Programmed by t.hara
 00f12f: 88
 
 [	LD [ DATA_AREA + 0 ] , HL] Z80:17cyc, R800:7cyc
-00f130: 22 de f5
+00f130: 22 e0 f5
 
 [	LD [ DATA_AREA + 2 ] , A] Z80:14cyc, R800:6cyc
-00f133: 32 e0 f5
+00f133: 32 e2 f5
 
 [GET_NEXT_SECTOR :]
 	label address: 0x00f136
@@ -644,16 +644,16 @@ Programmed by t.hara
 00f137: 21 00 c2
 
 [	CALL SD_READ_SECTOR] Z80:18cyc, R800:5cyc
-00f13a: cd 3f f4
+00f13a: cd 41 f4
 
 [	LD A , C] Z80:5cyc, R800:2cyc
 00f13d: 79
 
 [	LD [ ROOT_ENTRIES + 0 ] , DE] Z80:22cyc, R800:8cyc
-00f13e: ed 53 db f5
+00f13e: ed 53 dd f5
 
 [	LD [ ROOT_ENTRIES + 2 ] , A] Z80:14cyc, R800:6cyc
-00f142: 32 dd f5
+00f142: 32 df f5
 
 [	LD B , 512 / DIR_ENTRY_SIZE] Z80:8cyc, R800:2cyc
 00f145: 06 10
@@ -755,13 +755,13 @@ Programmed by t.hara
 00f171: 10 d7
 
 [	LD DE , [ REMAIN_FAT_SECTORS ]] Z80:22cyc, R800:8cyc
-00f173: ed 5b d9 f5
+00f173: ed 5b db f5
 
 [	DEC DE] Z80:7cyc, R800:1cyc
 00f177: 1b
 
 [	LD [ REMAIN_FAT_SECTORS ] , DE] Z80:22cyc, R800:8cyc
-00f178: ed 53 d9 f5
+00f178: ed 53 db f5
 
 [	LD A , D] Z80:5cyc, R800:2cyc
 00f17c: 7a
@@ -776,10 +776,10 @@ Programmed by t.hara
 00f17f: c8
 
 [	LD A , [ ROOT_ENTRIES + 2 ]] Z80:14cyc, R800:6cyc
-00f180: 3a dd f5
+00f180: 3a df f5
 
 [	LD DE , [ ROOT_ENTRIES + 0 ]] Z80:22cyc, R800:8cyc
-00f183: ed 5b db f5
+00f183: ed 5b dd f5
 
 [	LD C , A] Z80:5cyc, R800:2cyc
 00f187: 4f
@@ -879,13 +879,13 @@ Programmed by t.hara
 00f1b2: 4f
 
 [	LD DE , [ DATA_AREA + 0 ]] Z80:22cyc, R800:8cyc
-00f1b3: ed 5b de f5
+00f1b3: ed 5b e0 f5
 
 [	ADD HL , DE] Z80:12cyc, R800:1cyc
 00f1b7: 19
 
 [	LD A , [ DATA_AREA + 2 ]] Z80:14cyc, R800:6cyc
-00f1b8: 3a e0 f5
+00f1b8: 3a e2 f5
 
 [	ADC A , C] Z80:5cyc, R800:1cyc
 00f1bb: 89
@@ -927,7 +927,7 @@ Programmed by t.hara
 00f1c3: 21 9d f0
 
 [	LD [ READ_SECTOR_CBR ] , HL] Z80:17cyc, R800:7cyc
-00f1c6: 22 83 f2
+00f1c6: 22 85 f2
 
 [	LD A , 0X60] Z80:8cyc, R800:2cyc
 00f1c9: 3e 60
@@ -972,13 +972,13 @@ Programmed by t.hara
 00f1e4: 3e 15
 
 [	LD [ ANIMATION_ID + 2 ] , A] Z80:14cyc, R800:6cyc
-00f1e6: 32 e5 f5
+00f1e6: 32 e7 f5
 
 [	LD A , ICON_EPCS1_ANI + 2] Z80:8cyc, R800:2cyc
 00f1e9: 3e 17
 
 [	LD [ ANIMATION_ID + 1 ] , A] Z80:14cyc, R800:6cyc
-00f1eb: 32 e4 f5
+00f1eb: 32 e6 f5
 
 [	LD A , ICON_EPCS1] Z80:8cyc, R800:2cyc
 00f1ee: 3e 05
@@ -987,10 +987,10 @@ Programmed by t.hara
 	global label address: 0x00f1f0
 
 [	LD [ ANIMATION_ID ] , A] Z80:14cyc, R800:6cyc
-00f1f0: 32 e3 f5
+00f1f0: 32 e5 f5
 
 [	CALL VDP_PUT_ICON] Z80:18cyc, R800:5cyc
-00f1f3: cd c3 f5
+00f1f3: cd c5 f5
 
 [	LD HL , EPBIOS_IMAGE_TABLE] Z80:11cyc, R800:3cyc
 00f1f6: 21 9b f0
@@ -1011,208 +1011,214 @@ Programmed by t.hara
 00f1f9: 3e d4
 
 [	LD [ BIOS_UPDATING ] , A] Z80:14cyc, R800:6cyc
-00f1fb: 32 e2 f5
+00f1fb: 32 e4 f5
+
+[	PUSH BC] Z80:12cyc, R800:6cyc
+00f1fe: c5
 
 [	LD A , JIS1_KANJI1_BANK] Z80:8cyc, R800:2cyc
-00f1fe: 3e a0
+00f1ff: 3e a0
 
 [	LD [ BANK_ID ] , A] Z80:14cyc, R800:6cyc
-00f200: 32 e1 f5
+00f201: 32 e3 f5
 
 [	LD C , 0XFF] Z80:8cyc, R800:2cyc
-00f203: 0e ff
+00f204: 0e ff
 
 [	CALL FILL_BANK] Z80:18cyc, R800:5cyc
-00f205: cd c0 f2
+00f206: cd c2 f2
 
 [	LD A , JIS2_KANJI7_BANK] Z80:8cyc, R800:2cyc
-00f208: 3e bc
+00f209: 3e bc
 
 [	LD [ BANK_ID ] , A] Z80:14cyc, R800:6cyc
-00f20a: 32 e1 f5
+00f20b: 32 e3 f5
 
 [	CALL FILL_BANK] Z80:18cyc, R800:5cyc
-00f20d: cd c0 f2
+00f20e: cd c2 f2
+
+[	POP BC] Z80:11cyc, R800:5cyc
+00f211: c1
 
 [	LD A , DOS_ROM1_BANK] Z80:8cyc, R800:2cyc
-00f210: 3e 80
+00f212: 3e 80
 
 [	LD [ BANK_ID ] , A] Z80:14cyc, R800:6cyc
-00f212: 32 e1 f5
+00f214: 32 e3 f5
 
 [LOAD_BLOCK_LOOP ::]
-	global label address: 0x00f215
+	global label address: 0x00f217
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f215: 7e
+00f217: 7e
 
 [	INC HL] Z80:7cyc, R800:1cyc
-00f216: 23
+00f218: 23
 
 [	CP A , 0X40] Z80:8cyc, R800:2cyc
-00f217: fe 40
+00f219: fe 40
 
 [	JP C , LOAD_BIOS_IMAGES] Z80:11cyc, R800:5cyc(cond=true), 3cyc(cond=false)
-00f219: da 78 f2
+00f21b: da 7a f2
 
 [	JP Z , FILL_FF_OR_C9] Z80:11cyc, R800:5cyc(cond=true), 3cyc(cond=false)
-00f21c: ca a6 f2
+00f21e: ca a8 f2
 
 [	CP A , 0XFE - 1] Z80:8cyc, R800:2cyc
-00f21f: fe fd
+00f221: fe fd
 
 [	JR NC , EXIT_LOAD_BIOS] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f221: 30 0e
+00f223: 30 0e
 
 [FILL_ZERO :]
-	label address: 0x00f223
+	label address: 0x00f225
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-00f223: e5
+00f225: e5
 
 [	AND A , 0X3F] Z80:8cyc, R800:2cyc
-00f224: e6 3f
+00f226: e6 3f
 
 [	LD B , A] Z80:5cyc, R800:2cyc
-00f226: 47
+00f228: 47
 
 [	LD C , 0] Z80:8cyc, R800:2cyc
-00f227: 0e 00
+00f229: 0e 00
 
 [FILL_ZERO_LOOP :]
-	label address: 0x00f229
+	label address: 0x00f22b
 
 [	CALL FILL_BANK] Z80:18cyc, R800:5cyc
-00f229: cd c0 f2
+00f22b: cd c2 f2
 
 [	DJNZ FILL_ZERO_LOOP] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f22c: 10 fb
+00f22e: 10 fb
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f22e: e1
+00f230: e1
 
 [	JR LOAD_BLOCK_LOOP] Z80:13cyc, R800:3cyc
-00f22f: 18 e4
+00f231: 18 e4
 
 [EXIT_LOAD_BIOS :]
-	label address: 0x00f231
+	label address: 0x00f233
 
 [	LD A , [ ANIMATION_ID ]] Z80:14cyc, R800:6cyc
-00f231: 3a e3 f5
+00f233: 3a e5 f5
 
 [	CALL VDP_PUT_ICON] Z80:18cyc, R800:5cyc
-00f234: cd c3 f5
+00f236: cd c5 f5
 
 [SET_F4_DEVICE ::]
-	global label address: 0x00f237
+	global label address: 0x00f239
 
 [	CALL GET_MSX_VERSION] Z80:18cyc, R800:5cyc
-00f237: cd b7 f2
+00f239: cd b9 f2
 
 [	SUB A , 3] Z80:8cyc, R800:2cyc
-00f23a: d6 03
+00f23c: d6 03
 
 [	JR Z , S1] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f23c: 28 01
+00f23e: 28 01
 
 [	RET NC] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f23e: d0
+00f240: d0
 
 [S1 :]
-	label address: 0x00f23f
+	label address: 0x00f241
 
 [	OUT [ 0XF4 ] , A] Z80:12cyc, R800:10 or 9cyc
-00f23f: d3 f4
+00f241: d3 f4
 
 [SAFE_MODE ::]
-	global label address: 0x00f241
+	global label address: 0x00f243
 
 [	LD B , 0X08] Z80:8cyc, R800:2cyc
-00f241: 06 08
+00f243: 06 08
 
 [	CALL GET_ROW_FLAGS] Z80:18cyc, R800:5cyc
-00f243: cd f7 f2
+00f245: cd f9 f2
 
 [	BIT 3 , A] Z80:10cyc, R800:2cyc
-00f246: cb 5f
+00f248: cb 5f
 
 [	JR NZ , EXIT_SAFE_MODE] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f248: 20 00
+00f24a: 20 00
 
 [EXIT_SAFE_MODE :]
-	label address: 0x00f24a
+	label address: 0x00f24c
 
 [BOOT_UP_BIOS ::]
-	global label address: 0x00f24a
+	global label address: 0x00f24c
 
 [	CALL GET_MSX_VERSION] Z80:18cyc, R800:5cyc
-00f24a: cd b7 f2
+00f24c: cd b9 f2
 
 [	OR A , A] Z80:5cyc, R800:1cyc
-00f24d: b7
+00f24f: b7
 
 [	JR Z , BANK_INIT] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f24e: 28 10
+00f250: 28 10
 
 [SET_MSX2_PALETTE :]
-	label address: 0x00f250
+	label address: 0x00f252
 
 [	LD A , 2] Z80:8cyc, R800:2cyc
-00f250: 3e 02
+00f252: 3e 02
 
 [	OUT [ VDP_PORT1 ] , A] Z80:12cyc, R800:10 or 9cyc
-00f252: d3 99
+00f254: d3 99
 
 [	LD A , 0X90] Z80:8cyc, R800:2cyc
-00f254: 3e 90
+00f256: 3e 90
 
 [	OUT [ VDP_PORT1 ] , A] Z80:12cyc, R800:10 or 9cyc
-00f256: d3 99
+00f258: d3 99
 
 [	LD BC , ( ( VDP_MSX2_PALETTE_REGS_END - VDP_MSX2_PALETTE_REGS ) << 8 ) | VDP_PORT2] Z80:11cyc, R800:3cyc
-00f258: 01 9a 1a
+00f25a: 01 9a 1a
 
 [	LD HL , VDP_MSX2_PALETTE_REGS] Z80:11cyc, R800:3cyc
-00f25b: 21 a9 f5
+00f25d: 21 ab f5
 
 [	OTIR] Z80:23 or 18cyc, R800:? or 12 or 11cyc
-00f25e: ed b3
+00f260: ed b3
 
 [BANK_INIT :]
-	label address: 0x00f260
+	label address: 0x00f262
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-00f260: af
+00f262: af
 
 [	OUT [ EXP_IO_VENDOR_ID_PORT ] , A] Z80:12cyc, R800:10 or 9cyc
-00f261: d3 40
+00f263: d3 40
 
 [	LD [ BIOS_UPDATING ] , A] Z80:14cyc, R800:6cyc
-00f263: 32 e2 f5
+00f265: 32 e4 f5
 
 [	LD [ ESERAM8K_BANK0 ] , A] Z80:14cyc, R800:6cyc
-00f266: 32 00 60
+00f268: 32 00 60
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f269: 3c
+00f26b: 3c
 
 [	LD [ ESERAM8K_BANK1 ] , A] Z80:14cyc, R800:6cyc
-00f26a: 32 00 68
+00f26c: 32 00 68
 
 [	LD [ ESERAM8K_BANK2 ] , A] Z80:14cyc, R800:6cyc
-00f26d: 32 00 70
+00f26f: 32 00 70
 
 [	LD [ ESERAM8K_BANK3 ] , A] Z80:14cyc, R800:6cyc
-00f270: 32 00 78
+00f272: 32 00 78
 
 [	LD A , 0XC0] Z80:8cyc, R800:2cyc
-00f273: 3e c0
+00f275: 3e c0
 
 [	OUT [ PRIMARY_SLOT_REGISTER ] , A] Z80:12cyc, R800:10 or 9cyc
-00f275: d3 a8
+00f277: d3 a8
 
 [	RST 00] Z80:12cyc, R800:6 or 7cyc
-00f277: c7
+00f279: c7
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1221,64 +1227,64 @@ Programmed by t.hara
 	Scope path: LOAD_BIOS_IMAGES:
 
 [LOAD_BIOS_IMAGES ::]
-	global label address: 0x00f278
+	global label address: 0x00f27a
 
 [LOOP :]
-	label address: 0x00f278
+	label address: 0x00f27a
 
 [	EX AF , AF'] Z80:5cyc, R800:1cyc
-00f278: 08
+00f27a: 08
 
 [	CALL SET_BANK] Z80:18cyc, R800:5cyc
-00f279: cd d3 f2
+00f27b: cd d5 f2
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-00f27c: e5
+00f27e: e5
 
 [	LD B , 16384 / 512] Z80:8cyc, R800:2cyc
-00f27d: 06 20
+00f27f: 06 20
 
 [	LD HL , 0X8000] Z80:11cyc, R800:3cyc
-00f27f: 21 00 80
+00f281: 21 00 80
 
 [	CALL SD_READ_SECTOR] Z80:18cyc, R800:5cyc
-00f282: cd 3f f4
+00f284: cd 41 f4
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f285: e1
+00f287: e1
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f286: d8
+00f288: d8
 
 [	LD A , [ BANK_ID ]] Z80:14cyc, R800:6cyc
-00f287: 3a e1 f5
+00f289: 3a e3 f5
 
 [	CP A , DOS_ROM2_BANK] Z80:8cyc, R800:2cyc
-00f28a: fe 82
+00f28c: fe 82
 
 [	JR NZ , SKIP_AB_CHECK] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f28c: 20 04
+00f28e: 20 04
 
 [	CALL AB_CHECK] Z80:18cyc, R800:5cyc
-00f28e: cd 99 f2
+00f290: cd 9b f2
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f291: c0
+00f293: c0
 
 [SKIP_AB_CHECK :]
-	label address: 0x00f292
+	label address: 0x00f294
 
 [	EX AF , AF'] Z80:5cyc, R800:1cyc
-00f292: 08
+00f294: 08
 
 [	DEC A] Z80:5cyc, R800:1cyc
-00f293: 3d
+00f295: 3d
 
 [	JR NZ , LOOP] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f294: 20 e2
+00f296: 20 e2
 
 [	JP LOAD_BLOCK_LOOP] Z80:11cyc, R800:5cyc
-00f296: c3 15 f2
+00f298: c3 17 f2
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1287,34 +1293,34 @@ Programmed by t.hara
 	Scope path: AB_CHECK:
 
 [AB_CHECK ::]
-	global label address: 0x00f299
+	global label address: 0x00f29b
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-00f299: e5
+00f29b: e5
 
 [	LD HL , 0X8000] Z80:11cyc, R800:3cyc
-00f29a: 21 00 80
+00f29c: 21 00 80
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f29d: 7e
+00f29f: 7e
 
 [	XOR A , 65] Z80:8cyc, R800:2cyc
-00f29e: ee 41
+00f2a0: ee 41
 
 [	XOR A , 66] Z80:8cyc, R800:2cyc
-00f2a0: ee 42
+00f2a2: ee 42
 
 [	INC HL] Z80:7cyc, R800:1cyc
-00f2a2: 23
+00f2a4: 23
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f2a3: be
+00f2a5: be
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f2a4: e1
+00f2a6: e1
 
 [	RET] Z80:11cyc, R800:5cyc
-00f2a5: c9
+00f2a7: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1323,31 +1329,31 @@ Programmed by t.hara
 	Scope path: FILL_FF_OR_C9:
 
 [FILL_FF_OR_C9 ::]
-	global label address: 0x00f2a6
+	global label address: 0x00f2a8
 
 [	CALL GET_MSX_VERSION] Z80:18cyc, R800:5cyc
-00f2a6: cd b7 f2
+00f2a8: cd b9 f2
 
 [	CP A , 3] Z80:8cyc, R800:2cyc
-00f2a9: fe 03
+00f2ab: fe 03
 
 [	LD C , 0XFF] Z80:8cyc, R800:2cyc
-00f2ab: 0e ff
+00f2ad: 0e ff
 
 [	JR C , FILL_FF] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f2ad: 38 02
+00f2af: 38 02
 
 [	LD C , 0XC9] Z80:8cyc, R800:2cyc
-00f2af: 0e c9
+00f2b1: 0e c9
 
 [FILL_FF :]
-	label address: 0x00f2b1
+	label address: 0x00f2b3
 
 [	CALL FILL_BANK] Z80:18cyc, R800:5cyc
-00f2b1: cd c0 f2
+00f2b3: cd c2 f2
 
 [	JP LOAD_BLOCK_LOOP] Z80:11cyc, R800:5cyc
-00f2b4: c3 15 f2
+00f2b6: c3 17 f2
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1356,19 +1362,19 @@ Programmed by t.hara
 	Scope path: GET_MSX_VERSION:
 
 [GET_MSX_VERSION ::]
-	global label address: 0x00f2b7
+	global label address: 0x00f2b9
 
 [	LD A , MAIN_ROM1_BANK] Z80:8cyc, R800:2cyc
-00f2b7: 3e 90
+00f2b9: 3e 90
 
 [	LD [ ESERAM8K_BANK2 ] , A] Z80:14cyc, R800:6cyc
-00f2b9: 32 00 70
+00f2bb: 32 00 70
 
 [	LD A , [ 0X8000 + 0X002D ]] Z80:14cyc, R800:6cyc
-00f2bc: 3a 2d 80
+00f2be: 3a 2d 80
 
 [	RET] Z80:11cyc, R800:5cyc
-00f2bf: c9
+00f2c1: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1377,37 +1383,37 @@ Programmed by t.hara
 	Scope path: FILL_BANK:
 
 [FILL_BANK ::]
-	global label address: 0x00f2c0
+	global label address: 0x00f2c2
 
 [	CALL SET_BANK] Z80:18cyc, R800:5cyc
-00f2c0: cd d3 f2
+00f2c2: cd d5 f2
 
 [	LD A , C] Z80:5cyc, R800:2cyc
-00f2c3: 79
+00f2c5: 79
 
 [	EXX] Z80:5cyc, R800:1cyc
-00f2c4: d9
+00f2c6: d9
 
 [	LD HL , 0X8000] Z80:11cyc, R800:3cyc
-00f2c5: 21 00 80
+00f2c7: 21 00 80
 
 [	LD DE , 0X8001] Z80:11cyc, R800:3cyc
-00f2c8: 11 01 80
+00f2ca: 11 01 80
 
 [	LD BC , 0X4000 - 1] Z80:11cyc, R800:3cyc
-00f2cb: 01 ff 3f
+00f2cd: 01 ff 3f
 
 [	LD [ HL ] , A] Z80:8cyc, R800:4cyc
-00f2ce: 77
+00f2d0: 77
 
 [	LDIR] Z80:23cyc(BC!=0), 18cyc(BC=0), R800:?cyc(BC!=0), 7cyc(BC=0)
-00f2cf: ed b0
+00f2d1: ed b0
 
 [	EXX] Z80:5cyc, R800:1cyc
-00f2d1: d9
+00f2d3: d9
 
 [	RET] Z80:11cyc, R800:5cyc
-00f2d2: c9
+00f2d4: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1416,61 +1422,61 @@ Programmed by t.hara
 	Scope path: SET_BANK:
 
 [SET_BANK ::]
-	global label address: 0x00f2d3
+	global label address: 0x00f2d5
 
 [	LD A , [ ANIMATION_ID + 1 ]] Z80:14cyc, R800:6cyc
-00f2d3: 3a e4 f5
+00f2d5: 3a e6 f5
 
 [	PUSH AF] Z80:12cyc, R800:6cyc
-00f2d6: f5
+00f2d8: f5
 
 [	LD A , [ ANIMATION_ID + 2 ]] Z80:14cyc, R800:6cyc
-00f2d7: 3a e5 f5
+00f2d9: 3a e7 f5
 
 [	LD [ ANIMATION_ID + 1 ] , A] Z80:14cyc, R800:6cyc
-00f2da: 32 e4 f5
+00f2dc: 32 e6 f5
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00f2dd: c5
+00f2df: c5
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-00f2de: e5
+00f2e0: e5
 
 [	CALL VDP_PUT_ANIMATION] Z80:18cyc, R800:5cyc
-00f2df: cd c9 f5
+00f2e1: cd cb f5
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f2e2: e1
+00f2e4: e1
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f2e3: c1
+00f2e5: c1
 
 [	POP AF] Z80:11cyc, R800:5cyc
-00f2e4: f1
+00f2e6: f1
 
 [	LD [ ANIMATION_ID + 2 ] , A] Z80:14cyc, R800:6cyc
-00f2e5: 32 e5 f5
+00f2e7: 32 e7 f5
 
 [	LD A , [ BANK_ID ]] Z80:14cyc, R800:6cyc
-00f2e8: 3a e1 f5
+00f2ea: 3a e3 f5
 
 [	LD [ ESERAM8K_BANK2 ] , A] Z80:14cyc, R800:6cyc
-00f2eb: 32 00 70
+00f2ed: 32 00 70
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f2ee: 3c
+00f2f0: 3c
 
 [	LD [ ESERAM8K_BANK3 ] , A] Z80:14cyc, R800:6cyc
-00f2ef: 32 00 78
+00f2f1: 32 00 78
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f2f2: 3c
+00f2f4: 3c
 
 [	LD [ BANK_ID ] , A] Z80:14cyc, R800:6cyc
-00f2f3: 32 e1 f5
+00f2f5: 32 e3 f5
 
 [	RET] Z80:11cyc, R800:5cyc
-00f2f6: c9
+00f2f8: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1479,28 +1485,28 @@ Programmed by t.hara
 	Scope path: GET_ROW_FLAGS:
 
 [GET_ROW_FLAGS ::]
-	global label address: 0x00f2f7
+	global label address: 0x00f2f9
 
 [	IN A , [ 0XAA ]] Z80:12cyc, R800:10 or 9cyc
-00f2f7: db aa
+00f2f9: db aa
 
 [	AND A , 0XF0] Z80:8cyc, R800:2cyc
-00f2f9: e6 f0
+00f2fb: e6 f0
 
 [	ADD A , B] Z80:5cyc, R800:1cyc
-00f2fb: 80
+00f2fd: 80
 
 [	OUT [ 0XAA ] , A] Z80:12cyc, R800:10 or 9cyc
-00f2fc: d3 aa
+00f2fe: d3 aa
 
 [	IN A , [ 0XA9 ]] Z80:12cyc, R800:10 or 9cyc
-00f2fe: db a9
+00f300: db a9
 
 [	LD B , A] Z80:5cyc, R800:2cyc
-00f300: 47
+00f302: 47
 
 [	RET] Z80:11cyc, R800:5cyc
-00f301: c9
+00f303: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1512,109 +1518,109 @@ Programmed by t.hara
 	Scope path: SET_SD_COMMAND:
 
 [SET_SD_COMMAND ::]
-	global label address: 0x00f302
+	global label address: 0x00f304
 
 [	LD A , [ CARD_TYPE ]] Z80:14cyc, R800:6cyc
-00f302: 3a cf ff
+00f304: 3a cf ff
 
 [	CP A , TYPE_SDHC] Z80:8cyc, R800:2cyc
-00f305: fe 03
+00f307: fe 03
 
 [	JR C , SET_SD_MMC] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f307: 38 09
+00f309: 38 09
 
 [SET_SDHC :]
-	label address: 0x00f309
+	label address: 0x00f30b
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f309: 7e
+00f30b: 7e
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f30a: 70
+00f30c: 70
 
 [	LD [ HL ] , 0] Z80:11cyc, R800:5cyc
-00f30b: 36 00
+00f30d: 36 00
 
 [	LD [ HL ] , C] Z80:8cyc, R800:4cyc
-00f30d: 71
+00f30f: 71
 
 [	LD [ HL ] , D] Z80:8cyc, R800:4cyc
-00f30e: 72
+00f310: 72
 
 [	LD [ HL ] , E] Z80:8cyc, R800:4cyc
-00f30f: 73
+00f311: 73
 
 [	JR SET_SRC95] Z80:13cyc, R800:3cyc
-00f310: 18 0d
+00f312: 18 0d
 
 [SET_SD_MMC :]
-	label address: 0x00f312
+	label address: 0x00f314
 
 [	SLA E] Z80:10cyc, R800:2cyc
-00f312: cb 23
+00f314: cb 23
 
 [	RL D] Z80:10cyc, R800:2cyc
-00f314: cb 12
+00f316: cb 12
 
 [	RL C] Z80:10cyc, R800:2cyc
-00f316: cb 11
+00f318: cb 11
 
 [SEND_COMMAND ::]
-	global label address: 0x00f318
+	global label address: 0x00f31a
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f318: 7e
+00f31a: 7e
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f319: 70
+00f31b: 70
 
 [	LD [ HL ] , C] Z80:8cyc, R800:4cyc
-00f31a: 71
+00f31c: 71
 
 [	LD [ HL ] , D] Z80:8cyc, R800:4cyc
-00f31b: 72
+00f31d: 72
 
 [	LD [ HL ] , E] Z80:8cyc, R800:4cyc
-00f31c: 73
+00f31e: 73
 
 [	LD [ HL ] , 0] Z80:11cyc, R800:5cyc
-00f31d: 36 00
+00f31f: 36 00
 
 [SET_SRC95 :]
-	label address: 0x00f31f
+	label address: 0x00f321
 
 [	LD [ HL ] , 0X95] Z80:11cyc, R800:5cyc
-00f31f: 36 95
+00f321: 36 95
 
 [	LD B , 16] Z80:8cyc, R800:2cyc
-00f321: 06 10
+00f323: 06 10
 
 [RECEIVE_RESPONSE ::]
-	global label address: 0x00f323
+	global label address: 0x00f325
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f323: 7e
+00f325: 7e
 
 [WAIT_COMMAND_ACCEPT :]
-	label address: 0x00f324
+	label address: 0x00f326
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f324: 7e
+00f326: 7e
 
 [	CP A , 0XFF] Z80:8cyc, R800:2cyc
-00f325: fe ff
+00f327: fe ff
 
 [	CCF] Z80:5cyc, R800:1cyc
-00f327: 3f
+00f329: 3f
 
 [	RET NC] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f328: d0
+00f32a: d0
 
 [	DJNZ WAIT_COMMAND_ACCEPT] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f329: 10 f9
+00f32b: 10 f9
 
 [	RET] Z80:11cyc, R800:5cyc
-00f32b: c9
+00f32d: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -1623,466 +1629,466 @@ Programmed by t.hara
 	Scope path: SD_INITIALIZE:
 
 [WAIT_BUSY ::]
-	global label address: 0x00f32c
+	global label address: 0x00f32e
 
 [	LD A , [ MEGASD_STATUS_REGISTER ]] Z80:14cyc, R800:6cyc
-00f32c: 3a 00 58
+00f32e: 3a 00 58
 
 [	RLCA] Z80:5cyc, R800:1cyc
-00f32f: 07
+00f331: 07
 
 [	JR C , WAIT_BUSY] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f330: 38 fa
+00f332: 38 fa
 
 [	RET] Z80:11cyc, R800:5cyc
-00f332: c9
+00f334: c9
 
 [SEND_CMD0 :]
-	label address: 0x00f333
-
-[	LD B , 10] Z80:8cyc, R800:2cyc
-00f333: 06 0a
-
-[WAIT_CS :]
 	label address: 0x00f335
 
+[	LD B , 10] Z80:8cyc, R800:2cyc
+00f335: 06 0a
+
+[WAIT_CS :]
+	label address: 0x00f337
+
 [	LD A , [ MEGASD_SD_REGISTER | ( 1 << 12 ) ]] Z80:14cyc, R800:6cyc
-00f335: 3a 00 50
+00f337: 3a 00 50
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f338: cd 2c f3
+00f33a: cd 2e f3
 
 [	DJNZ WAIT_CS] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f33b: 10 f8
+00f33d: 10 f8
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f33d: 7e
+00f33f: 7e
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f33e: cd 2c f3
+00f340: cd 2e f3
 
 [	LD [ HL ] , 0X40 | SDCMD_GO_IDLE_STATE] Z80:11cyc, R800:5cyc
-00f341: 36 40
+00f343: 36 40
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f343: cd 2c f3
+00f345: cd 2e f3
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f346: 70
+00f348: 70
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f347: cd 2c f3
+00f349: cd 2e f3
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f34a: 70
+00f34c: 70
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f34b: cd 2c f3
+00f34d: cd 2e f3
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f34e: 70
+00f350: 70
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f34f: cd 2c f3
+00f351: cd 2e f3
 
 [	LD [ HL ] , B] Z80:8cyc, R800:4cyc
-00f352: 70
+00f354: 70
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f353: cd 2c f3
+00f355: cd 2e f3
 
 [	LD [ HL ] , 0X95] Z80:11cyc, R800:5cyc
-00f356: 36 95
+00f358: 36 95
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f358: cd 2c f3
+00f35a: cd 2e f3
 
 [	RET] Z80:11cyc, R800:5cyc
-00f35b: c9
+00f35d: c9
 
 [ERROR_EXIT :]
-	label address: 0x00f35c
+	label address: 0x00f35e
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-00f35c: af
+00f35e: af
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-00f35d: 32 00 58
+00f35f: 32 00 58
 
 [	SCF] Z80:5cyc, R800:1cyc
-00f360: 37
+00f362: 37
 
 [	RET] Z80:11cyc, R800:5cyc
-00f361: c9
+00f363: c9
 
 [SD_INITIALIZE ::]
-	global label address: 0x00f362
+	global label address: 0x00f364
 
 [	LD A , 0X40] Z80:8cyc, R800:2cyc
-00f362: 3e 40
+00f364: 3e 40
 
 [	LD [ ESERAM8K_BANK0 ] , A] Z80:14cyc, R800:6cyc
-00f364: 32 00 60
+00f366: 32 00 60
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-00f367: af
+00f369: af
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-00f368: 32 00 58
+00f36a: 32 00 58
 
 [	LD B , A] Z80:5cyc, R800:2cyc
-00f36b: 47
+00f36d: 47
 
 [	LD HL , MEGASD_SD_REGISTER] Z80:11cyc, R800:3cyc
-00f36c: 21 00 40
+00f36e: 21 00 40
 
 [DUMMY_READ1 :]
-	label address: 0x00f36f
+	label address: 0x00f371
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f36f: be
+00f371: be
 
 [	DJNZ DUMMY_READ1] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f370: 10 fd
+00f372: 10 fd
 
 [DUMMY_READ2 :]
-	label address: 0x00f372
+	label address: 0x00f374
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f372: be
+00f374: be
 
 [	DJNZ DUMMY_READ2] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f373: 10 fd
+00f375: 10 fd
 
 [	LD A , 0X80] Z80:8cyc, R800:2cyc
-00f375: 3e 80
+00f377: 3e 80
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-00f377: 32 00 58
+00f379: 32 00 58
 
 [	CALL SEND_CMD0] Z80:18cyc, R800:5cyc
-00f37a: cd 33 f3
+00f37c: cd 35 f3
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f37d: 7e
+00f37f: 7e
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f37e: cd 2c f3
+00f380: cd 2e f3
 
 [	CALL SEND_CMD0] Z80:18cyc, R800:5cyc
-00f381: cd 33 f3
+00f383: cd 35 f3
 
 [	LD B , 16] Z80:8cyc, R800:2cyc
-00f384: 06 10
+00f386: 06 10
 
 [GET_R1_WAIT :]
-	label address: 0x00f386
+	label address: 0x00f388
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f386: 7e
+00f388: 7e
 
 [	CALL WAIT_BUSY] Z80:18cyc, R800:5cyc
-00f387: cd 2c f3
+00f389: cd 2e f3
 
 [	LD A , [ MEGASD_LAST_DATA_REGISTER ]] Z80:14cyc, R800:6cyc
-00f38a: 3a 00 5c
+00f38c: 3a 00 5c
 
 [	CP A , 0XFF] Z80:8cyc, R800:2cyc
-00f38d: fe ff
+00f38f: fe ff
 
 [	JR C , SKIP] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f38f: 38 04
+00f391: 38 04
 
 [	DJNZ GET_R1_WAIT] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f391: 10 f3
+00f393: 10 f3
 
 [	JR ERROR_EXIT] Z80:13cyc, R800:3cyc
-00f393: 18 c7
+00f395: 18 c7
 
 [SKIP :]
-	label address: 0x00f395
+	label address: 0x00f397
 
 [	AND A , 0XF3] Z80:8cyc, R800:2cyc
-00f395: e6 f3
+00f397: e6 f3
 
 [	SUB A , 0X01] Z80:8cyc, R800:2cyc
-00f397: d6 01
+00f399: d6 01
 
 [	JR NZ , ERROR_EXIT] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f399: 20 c1
+00f39b: 20 c1
 
 [	LD [ CARD_TYPE ] , A] Z80:14cyc, R800:6cyc
-00f39b: 32 cf ff
+00f39d: 32 cf ff
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-00f39e: af
+00f3a0: af
 
 [	LD [ MEGASD_MODE_REGISTER ] , A] Z80:14cyc, R800:6cyc
-00f39f: 32 00 58
+00f3a1: 32 00 58
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3a2: be
+00f3a4: be
 
 [	LD [ HL ] , 0X40 | SDCMD_SEND_IF_COND] Z80:11cyc, R800:5cyc
-00f3a3: 36 48
+00f3a5: 36 48
 
 [	LD [ HL ] , A] Z80:8cyc, R800:4cyc
-00f3a5: 77
+00f3a7: 77
 
 [	LD [ HL ] , A] Z80:8cyc, R800:4cyc
-00f3a6: 77
+00f3a8: 77
 
 [	LD [ HL ] , 0X01] Z80:11cyc, R800:5cyc
-00f3a7: 36 01
+00f3a9: 36 01
 
 [	LD [ HL ] , 0XAA] Z80:11cyc, R800:5cyc
-00f3a9: 36 aa
+00f3ab: 36 aa
 
 [	LD [ HL ] , 0X87] Z80:11cyc, R800:5cyc
-00f3ab: 36 87
+00f3ad: 36 87
 
 [	LD B , 16] Z80:8cyc, R800:2cyc
-00f3ad: 06 10
+00f3af: 06 10
 
 [	CALL RECEIVE_RESPONSE] Z80:18cyc, R800:5cyc
-00f3af: cd 23 f3
+00f3b1: cd 25 f3
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3b2: d8
+00f3b4: d8
 
 [	DEC A] Z80:5cyc, R800:1cyc
-00f3b3: 3d
+00f3b5: 3d
 
 [	JR NZ , CHECK_SD1] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3b4: 20 4b
-
-[	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3b6: 7e
-
-[	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3b7: 7e
+00f3b6: 20 4b
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
 00f3b8: 7e
 
-[	AND A , 0X0F] Z80:8cyc, R800:2cyc
-00f3b9: e6 0f
-
-[	DEC A] Z80:5cyc, R800:1cyc
-00f3bb: 3d
+[	LD A , [ HL ]] Z80:8cyc, R800:4cyc
+00f3b9: 7e
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3bc: 7e
+00f3ba: 7e
+
+[	AND A , 0X0F] Z80:8cyc, R800:2cyc
+00f3bb: e6 0f
+
+[	DEC A] Z80:5cyc, R800:1cyc
+00f3bd: 3d
+
+[	LD A , [ HL ]] Z80:8cyc, R800:4cyc
+00f3be: 7e
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3bd: c0
+00f3bf: c0
 
 [	CP A , 0XAA] Z80:8cyc, R800:2cyc
-00f3be: fe aa
+00f3c0: fe aa
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3c0: c0
+00f3c2: c0
 
 [RETRY_ACMD41_V2 :]
-	label address: 0x00f3c1
+	label address: 0x00f3c3
 
 [	LD BC , 0X2000] Z80:11cyc, R800:3cyc
-00f3c1: 01 00 20
+00f3c3: 01 00 20
 
 [LOOP_ACMD41_V2 :]
-	label address: 0x00f3c4
+	label address: 0x00f3c6
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00f3c4: c5
+00f3c6: c5
 
 [	LD BC , ( ( 0X40 | SDCMD_APP_CMD ) << 8 ) | 0X00] Z80:11cyc, R800:3cyc
-00f3c5: 01 00 77
+00f3c7: 01 00 77
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f3c8: cd 18 f3
+00f3ca: cd 1a f3
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f3cb: c1
+00f3cd: c1
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3cc: d8
+00f3ce: d8
 
 [	DEC A] Z80:5cyc, R800:1cyc
-00f3cd: 3d
+00f3cf: 3d
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3ce: c0
+00f3d0: c0
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00f3cf: c5
+00f3d1: c5
 
 [	LD BC , ( ( 0X40 | SDACMD_APP_SEND_OP_COND ) << 8 ) | 0X40] Z80:11cyc, R800:3cyc
-00f3d0: 01 40 69
+00f3d2: 01 40 69
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f3d3: cd 18 f3
+00f3d5: cd 1a f3
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f3d6: c1
+00f3d8: c1
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f3d7: d8
+00f3d9: d8
 
 [	AND A , 1] Z80:8cyc, R800:2cyc
-00f3d8: e6 01
+00f3da: e6 01
 
 [	JR Z , READ_OCR] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3da: 28 0d
+00f3dc: 28 0d
 
 [	DJNZ LOOP_ACMD41_V2] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3dc: 10 e6
+00f3de: 10 e6
 
 [	DEC C] Z80:5cyc, R800:1cyc
-00f3de: 0d
+00f3e0: 0d
 
 [	LD A , C] Z80:5cyc, R800:2cyc
-00f3df: 79
+00f3e1: 79
 
 [	CP A , 0] Z80:8cyc, R800:2cyc
-00f3e0: fe 00
+00f3e2: fe 00
 
 [	JR NZ , LOOP_ACMD41_V2] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3e2: 20 e0
+00f3e4: 20 e0
 
 [	LD A , ICON_LOOP] Z80:8cyc, R800:2cyc
-00f3e4: 3e 11
+00f3e6: 3e 11
 
 [	JP STOP_WITH_ERROR] Z80:11cyc, R800:5cyc
-00f3e6: c3 94 f0
+00f3e8: c3 94 f0
 
 [READ_OCR :]
-	label address: 0x00f3e9
+	label address: 0x00f3eb
 
 [	LD BC , ( ( 0X40 | SDCMD_READ_OCR ) << 8 ) | 0X00] Z80:11cyc, R800:3cyc
-00f3e9: 01 00 7a
+00f3eb: 01 00 7a
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f3ec: cd 18 f3
+00f3ee: cd 1a f3
 
 [	JR C , CHECK_MMC] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3ef: 38 2d
+00f3f1: 38 2d
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3f1: 7e
-
-[	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3f2: be
-
-[	CP A , [ HL ]] Z80:8cyc, R800:4cyc
-00f3f3: be
+00f3f3: 7e
 
 [	CP A , [ HL ]] Z80:8cyc, R800:4cyc
 00f3f4: be
 
+[	CP A , [ HL ]] Z80:8cyc, R800:4cyc
+00f3f5: be
+
+[	CP A , [ HL ]] Z80:8cyc, R800:4cyc
+00f3f6: be
+
 [	BIT 6 , A] Z80:10cyc, R800:2cyc
-00f3f5: cb 77
+00f3f7: cb 77
 
 [	LD A , TYPE_SDSC] Z80:8cyc, R800:2cyc
-00f3f7: 3e 02
+00f3f9: 3e 02
 
 [	JR Z , IS_BYTE_ACCESS] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f3f9: 28 01
+00f3fb: 28 01
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f3fb: 3c
+00f3fd: 3c
 
 [IS_BYTE_ACCESS :]
-	label address: 0x00f3fc
+	label address: 0x00f3fe
 
 [	LD [ CARD_TYPE ] , A] Z80:14cyc, R800:6cyc
-00f3fc: 32 cf ff
+00f3fe: 32 cf ff
 
 [	XOR A , A] Z80:5cyc, R800:1cyc
-00f3ff: af
+00f401: af
 
 [	RET] Z80:11cyc, R800:5cyc
-00f400: c9
+00f402: c9
 
 [CHECK_SD1 :]
-	label address: 0x00f401
+	label address: 0x00f403
 
 [RETRY_ACMD41_V1 :]
-	label address: 0x00f401
+	label address: 0x00f403
 
 [	LD BC , ( ( 0X40 | SDCMD_APP_CMD ) << 8 ) | 0X00] Z80:11cyc, R800:3cyc
-00f401: 01 00 77
+00f403: 01 00 77
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f404: cd 18 f3
+00f406: cd 1a f3
 
 [	JR C , CHECK_MMC] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f407: 38 15
+00f409: 38 15
 
 [	DEC A] Z80:5cyc, R800:1cyc
-00f409: 3d
+00f40b: 3d
 
 [	JR NZ , CHECK_MMC] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f40a: 20 12
+00f40c: 20 12
 
 [	LD BC , ( ( 0X40 | SDACMD_APP_SEND_OP_COND ) << 8 ) | 0X00] Z80:11cyc, R800:3cyc
-00f40c: 01 00 69
+00f40e: 01 00 69
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f40f: cd 18 f3
+00f411: cd 1a f3
 
 [	JR C , CHECK_MMC] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f412: 38 0a
+00f414: 38 0a
 
 [	AND A , 1] Z80:8cyc, R800:2cyc
-00f414: e6 01
+00f416: e6 01
 
 [	JR NZ , RETRY_ACMD41_V1] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f416: 20 e9
+00f418: 20 e9
 
 [	LD A , TYPE_SDSC] Z80:8cyc, R800:2cyc
-00f418: 3e 02
+00f41a: 3e 02
 
 [	LD [ CARD_TYPE ] , A] Z80:14cyc, R800:6cyc
-00f41a: 32 cf ff
+00f41c: 32 cf ff
 
 [	RET] Z80:11cyc, R800:5cyc
-00f41d: c9
+00f41f: c9
 
 [CHECK_MMC :]
-	label address: 0x00f41e
+	label address: 0x00f420
 
 [RETRY_CMD1 :]
-	label address: 0x00f41e
+	label address: 0x00f420
 
 [	LD BC , ( ( 0X40 | SDCMD_SEND_IO_COND ) << 8 ) | 0X00] Z80:11cyc, R800:3cyc
-00f41e: 01 00 41
+00f420: 01 00 41
 
 [	CALL SEND_COMMAND] Z80:18cyc, R800:5cyc
-00f421: cd 18 f3
+00f423: cd 1a f3
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f424: d8
+00f426: d8
 
 [	BIT 2 , A] Z80:10cyc, R800:2cyc
-00f425: cb 57
+00f427: cb 57
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f427: c0
+00f429: c0
 
 [	AND A , 1] Z80:8cyc, R800:2cyc
-00f428: e6 01
+00f42a: e6 01
 
 [	JR NZ , RETRY_CMD1] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f42a: 20 f2
+00f42c: 20 f2
 
 [	LD A , TYPE_MMC] Z80:8cyc, R800:2cyc
-00f42c: 3e 01
+00f42e: 3e 01
 
 [	LD [ CARD_TYPE ] , A] Z80:14cyc, R800:6cyc
-00f42e: 32 cf ff
+00f430: 32 cf ff
 
 [	RET] Z80:11cyc, R800:5cyc
-00f431: c9
+00f433: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -2091,172 +2097,172 @@ Programmed by t.hara
 	Scope path: SD_READ_SECTOR:
 
 [TIMEOUT :]
-	label address: 0x00f432
+	label address: 0x00f434
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f432: c1
+00f434: c1
 
 [	POP DE] Z80:11cyc, R800:5cyc
-00f433: d1
+00f435: d1
 
 [	SCF] Z80:5cyc, R800:1cyc
-00f434: 37
+00f436: 37
 
 [	RET] Z80:11cyc, R800:5cyc
-00f435: c9
+00f437: c9
 
 [RETRY_INIT :]
-	label address: 0x00f436
+	label address: 0x00f438
 
 [	CALL SD_INITIALIZE] Z80:18cyc, R800:5cyc
-00f436: cd 62 f3
+00f438: cd 64 f3
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f439: c1
+00f43b: c1
 
 [	POP DE] Z80:11cyc, R800:5cyc
-00f43a: d1
+00f43c: d1
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f43b: e1
+00f43d: e1
 
 [	RET C] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f43c: d8
+00f43e: d8
 
 [	SCF] Z80:5cyc, R800:1cyc
-00f43d: 37
+00f43f: 37
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f43e: c0
+00f440: c0
 
 [SD_READ_SECTOR ::]
-	global label address: 0x00f43f
+	global label address: 0x00f441
 
 [	PUSH HL] Z80:12cyc, R800:6cyc
-00f43f: e5
+00f441: e5
 
 [	PUSH DE] Z80:12cyc, R800:6cyc
-00f440: d5
+00f442: d5
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00f441: c5
+00f443: c5
 
 [	LD B , 0X40 + SDCMD_READ_SINGLE_BLK] Z80:8cyc, R800:2cyc
-00f442: 06 51
+00f444: 06 51
 
 [	LD HL , MEGASD_SD_REGISTER] Z80:11cyc, R800:3cyc
-00f444: 21 00 40
+00f446: 21 00 40
 
 [	CALL SET_SD_COMMAND] Z80:18cyc, R800:5cyc
-00f447: cd 02 f3
+00f449: cd 04 f3
 
 [	JR C , RETRY_INIT] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f44a: 38 ea
+00f44c: 38 ea
 
 [	POP BC] Z80:11cyc, R800:5cyc
-00f44c: c1
+00f44e: c1
 
 [	POP DE] Z80:11cyc, R800:5cyc
-00f44d: d1
+00f44f: d1
 
 [	POP HL] Z80:11cyc, R800:5cyc
-00f44e: e1
+00f450: e1
 
 [	OR A , A] Z80:5cyc, R800:1cyc
-00f44f: b7
+00f451: b7
 
 [	SCF] Z80:5cyc, R800:1cyc
-00f450: 37
+00f452: 37
 
 [	RET NZ] Z80:12cyc(branch), 6cyc(through), R800:5cyc(branch), 1cyc(through)
-00f451: c0
+00f453: c0
 
 [	PUSH DE] Z80:12cyc, R800:6cyc
-00f452: d5
+00f454: d5
 
 [	PUSH BC] Z80:12cyc, R800:6cyc
-00f453: c5
+00f455: c5
 
 [	EX DE , HL] Z80:5cyc, R800:1cyc
-00f454: eb
+00f456: eb
 
 [	LD HL , MEGASD_SD_REGISTER] Z80:11cyc, R800:3cyc
-00f455: 21 00 40
+00f457: 21 00 40
 
 [	LD B , H] Z80:5cyc, R800:2cyc
-00f458: 44
+00f45a: 44
 
 [	LD C , L] Z80:5cyc, R800:2cyc
-00f459: 4d
+00f45b: 4d
 
 [READ_WAIT :]
-	label address: 0x00f45a
+	label address: 0x00f45c
 
 [	DEC BC] Z80:7cyc, R800:1cyc
-00f45a: 0b
+00f45c: 0b
 
 [	LD A , C] Z80:5cyc, R800:2cyc
-00f45b: 79
+00f45d: 79
 
 [	OR A , B] Z80:5cyc, R800:1cyc
-00f45c: b0
+00f45e: b0
 
 [	JR Z , TIMEOUT] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f45d: 28 d3
+00f45f: 28 d3
 
 [	LD A , [ HL ]] Z80:8cyc, R800:4cyc
-00f45f: 7e
+00f461: 7e
 
 [	CP A , 0XFE] Z80:8cyc, R800:2cyc
-00f460: fe fe
+00f462: fe fe
 
 [	JR NZ , READ_WAIT] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f462: 20 f6
+00f464: 20 f6
 
 [	LD BC , 0X0200] Z80:11cyc, R800:3cyc
-00f464: 01 00 02
+00f466: 01 00 02
 
 [	LDIR] Z80:23cyc(BC!=0), 18cyc(BC=0), R800:?cyc(BC!=0), 7cyc(BC=0)
-00f467: ed b0
+00f469: ed b0
 
 [	EX DE , HL] Z80:5cyc, R800:1cyc
-00f469: eb
-
-[	LD A , [ DE ]] Z80:8cyc, R800:4cyc
-00f46a: 1a
-
-[	POP BC] Z80:11cyc, R800:5cyc
-00f46b: c1
+00f46b: eb
 
 [	LD A , [ DE ]] Z80:8cyc, R800:4cyc
 00f46c: 1a
 
+[	POP BC] Z80:11cyc, R800:5cyc
+00f46d: c1
+
+[	LD A , [ DE ]] Z80:8cyc, R800:4cyc
+00f46e: 1a
+
 [	POP DE] Z80:11cyc, R800:5cyc
-00f46d: d1
+00f46f: d1
 
 [	INC DE] Z80:7cyc, R800:1cyc
-00f46e: 13
+00f470: 13
 
 [	LD A , D] Z80:5cyc, R800:2cyc
-00f46f: 7a
+00f471: 7a
 
 [	OR A , E] Z80:5cyc, R800:1cyc
-00f470: b3
+00f472: b3
 
 [	JR NZ , SKIP] Z80:13cyc(cond=true), 8cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f471: 20 01
+00f473: 20 01
 
 [	INC C] Z80:5cyc, R800:1cyc
-00f473: 0c
+00f475: 0c
 
 [SKIP :]
-	label address: 0x00f474
+	label address: 0x00f476
 
 [	DJNZ SD_READ_SECTOR] Z80:14cyc(cond=true), 9cyc(cond=false), R800:3cyc(cond=true), 2cyc(cond=false)
-00f474: 10 c9
+00f476: 10 c9
 
 [	RET] Z80:11cyc, R800:5cyc
-00f476: c9
+00f478: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -2265,283 +2271,283 @@ Programmed by t.hara
 
 [	INCLUDE ".//../subroutine/ocm_iplrom_vdp_standard_icon_single_epbios.asm"] begin
 [VDP_CONTROL_REGS ::]
-	global label address: 0x00f477
+	global label address: 0x00f479
 
 [	DB 0X1800 >> 10 , 0X82]
-00f477: 06 82
+00f479: 06 82
 
 [	DB 0X2000 >> 6 , 0X83]
-00f479: 80 83
+00f47b: 80 83
 
 [	DB 0X0000 >> 11 , 0X84]
-00f47b: 00 84
+00f47d: 00 84
 
 [	DB 0X1B00 >> 7 , 0X85]
-00f47d: 36 85
+00f47f: 36 85
 
 [	DB 0X00 , 0X86]
-00f47f: 00 86
+00f481: 00 86
 
 [	DB 0XF1 , 0X87]
-00f481: f1 87
+00f483: f1 87
 
 [	DB 0X00 , 0X8A]
-00f483: 00 8a
+00f485: 00 8a
 
 [	DB 0X00 , 0X8B]
-00f485: 00 8b
+00f487: 00 8b
 
 [	DB 0X00 , 0X40]
-00f487: 00 40
+00f489: 00 40
 
 [VDP_CONTROL_REGS_END ::]
-	global label address: 0x00f489
+	global label address: 0x00f48b
 
 [VDP_MSX1_PALETTE_REGS ::]
-	global label address: 0x00f489
-
-[	DB 0X00 , 0X00]
-00f489: 00 00
+	global label address: 0x00f48b
 
 [	DB 0X00 , 0X00]
 00f48b: 00 00
 
+[	DB 0X00 , 0X00]
+00f48d: 00 00
+
 [	DB 0X22 , 0X06]
-00f48d: 22 06
+00f48f: 22 06
 
 [	DB 0X34 , 0X07]
-00f48f: 34 07
+00f491: 34 07
 
 [	DB 0X37 , 0X03]
-00f491: 37 03
+00f493: 37 03
 
 [	DB 0X47 , 0X04]
-00f493: 47 04
+00f495: 47 04
 
 [	DB 0X53 , 0X03]
-00f495: 53 03
+00f497: 53 03
 
 [	DB 0X47 , 0X06]
-00f497: 47 06
+00f499: 47 06
 
 [	DB 0X63 , 0X03]
-00f499: 63 03
+00f49b: 63 03
 
 [	DB 0X64 , 0X04]
-00f49b: 64 04
+00f49d: 64 04
 
 [	DB 0X63 , 0X06]
-00f49d: 63 06
+00f49f: 63 06
 
 [	DB 0X65 , 0X06]
-00f49f: 65 06
+00f4a1: 65 06
 
 [	DB 0X11 , 0X05]
-00f4a1: 11 05
+00f4a3: 11 05
 
 [	DB 0X56 , 0X03]
-00f4a3: 56 03
+00f4a5: 56 03
 
 [	DB 0X66 , 0X06]
-00f4a5: 66 06
+00f4a7: 66 06
 
 [	DB 0X77 , 0X07]
-00f4a7: 77 07
+00f4a9: 77 07
 
 [VDP_MSX1_PALETTE_REGS_END ::]
-	global label address: 0x00f4a9
+	global label address: 0x00f4ab
 
 [ICON_PATTERN ::]
-	global label address: 0x00f4a9
+	global label address: 0x00f4ab
 
 [	DB 0X00 , 0XFF , 0XE1 , 0XDF , 0XE3 , 0XF3 , 0XC2 , 0XC4]
-00f4a9: 00 ff e1 df e3 f3 c2 c4
+00f4ab: 00 ff e1 df e3 f3 c2 c4
 
 [	DB 0X00 , 0XF0 , 0X30 , 0XD0 , 0XD0 , 0X90 , 0X30 , 0X70]
-00f4b1: 00 f0 30 d0 d0 90 30 70
+00f4b3: 00 f0 30 d0 d0 90 30 70
 
 [	DB 0XFF , 0XF3 , 0X00 , 0X00 , 0X02 , 0X07 , 0X0F , 0X1F]
-00f4b9: ff f3 00 00 02 07 0f 1f
+00f4bb: ff f3 00 00 02 07 0f 1f
 
 [	DB 0X80 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X80 , 0XC0]
-00f4c1: 80 00 00 00 00 00 80 c0
+00f4c3: 80 00 00 00 00 00 80 c0
 
 [	DB 0X49 , 0X49 , 0XFF , 0XFF , 0XFF , 0XFF , 0XFF , 0XBF]
-00f4c9: 49 49 ff ff ff ff ff bf
+00f4cb: 49 49 ff ff ff ff ff bf
 
 [	DB 0X20 , 0X20 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0]
-00f4d1: 20 20 f0 f0 f0 f0 f0 f0
+00f4d3: 20 20 f0 f0 f0 f0 f0 f0
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f4d9: ff 49 49 00 00 00 00 00
+00f4db: ff 49 49 00 00 00 00 00
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f4e1: f0 20 20 00 00 00 00 00
+00f4e3: f0 20 20 00 00 00 00 00
 
 [	DB 0X49 , 0X49 , 0XFF , 0XFF , 0XFF , 0XFF , 0XFF , 0XBF]
-00f4e9: 49 49 ff ff ff ff ff bf
+00f4eb: 49 49 ff ff ff ff ff bf
 
 [	DB 0X20 , 0X20 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0 , 0XF0]
-00f4f1: 20 20 f0 f0 f0 f0 f0 f0
+00f4f3: 20 20 f0 f0 f0 f0 f0 f0
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f4f9: ff 49 49 00 00 00 00 00
+00f4fb: ff 49 49 00 00 00 00 00
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f501: f0 20 20 00 00 00 00 00
+00f503: f0 20 20 00 00 00 00 00
 
 [	DB 0X00 , 0XFF , 0XE1 , 0XDF , 0XE3 , 0XF3 , 0XC2 , 0XC4]
-00f509: 00 ff e1 df e3 f3 c2 c4
+00f50b: 00 ff e1 df e3 f3 c2 c4
 
 [	DB 0X00 , 0XF0 , 0X30 , 0XD0 , 0XD0 , 0X90 , 0X30 , 0X70]
-00f511: 00 f0 30 d0 d0 90 30 70
+00f513: 00 f0 30 d0 d0 90 30 70
 
 [	DB 0XFF , 0XF3 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f519: ff f3 00 00 00 00 00 00
+00f51b: ff f3 00 00 00 00 00 00
 
 [	DB 0X80 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f521: 80 00 00 00 00 00 00 00
+00f523: 80 00 00 00 00 00 00 00
 
 [	DB 0X0F , 0X1D , 0X35 , 0X65 , 0X6D , 0X6F , 0X67 , 0X30]
-00f529: 0f 1d 35 65 6d 6f 67 30
+00f52b: 0f 1d 35 65 6d 6f 67 30
 
 [	DB 0X80 , 0XC0 , 0X60 , 0X30 , 0XB0 , 0XB0 , 0X30 , 0X60]
-00f531: 80 c0 60 30 b0 b0 30 60
+00f533: 80 c0 60 30 b0 b0 30 60
 
 [	DB 0X1F , 0X0F , 0X00 , 0X00 , 0X02 , 0X07 , 0X0F , 0X1F]
-00f539: 1f 0f 00 00 02 07 0f 1f
+00f53b: 1f 0f 00 00 02 07 0f 1f
 
 [	DB 0XC0 , 0X80 , 0X00 , 0X00 , 0X00 , 0X00 , 0X80 , 0XC0]
-00f541: c0 80 00 00 00 00 80 c0
+00f543: c0 80 00 00 00 00 80 c0
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X0A , 0X05 , 0X0A]
-00f549: ff 49 49 00 00 0a 05 0a
+00f54b: ff 49 49 00 00 0a 05 0a
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f551: f0 20 20 00 00 00 00 00
+00f553: f0 20 20 00 00 00 00 00
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X05 , 0X0A , 0X05]
-00f559: ff 49 49 00 00 05 0a 05
+00f55b: ff 49 49 00 00 05 0a 05
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f561: f0 20 20 00 00 00 00 00
+00f563: f0 20 20 00 00 00 00 00
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X0A , 0X05 , 0X0A]
-00f569: ff 49 49 00 00 0a 05 0a
+00f56b: ff 49 49 00 00 0a 05 0a
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f571: f0 20 20 00 00 00 00 00
+00f573: f0 20 20 00 00 00 00 00
 
 [	DB 0XFF , 0X49 , 0X49 , 0X00 , 0X00 , 0X05 , 0X0A , 0X05]
-00f579: ff 49 49 00 00 05 0a 05
+00f57b: ff 49 49 00 00 05 0a 05
 
 [	DB 0XF0 , 0X20 , 0X20 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f581: f0 20 20 00 00 00 00 00
+00f583: f0 20 20 00 00 00 00 00
 
 [	DB 0XFF , 0XF3 , 0X00 , 0X00 , 0X02 , 0X08 , 0X01 , 0X04]
-00f589: ff f3 00 00 02 08 01 04
+00f58b: ff f3 00 00 02 08 01 04
 
 [	DB 0X80 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f591: 80 00 00 00 00 00 00 00
+00f593: 80 00 00 00 00 00 00 00
 
 [	DB 0XFF , 0XF3 , 0X00 , 0X00 , 0X04 , 0X01 , 0X08 , 0X02]
-00f599: ff f3 00 00 04 01 08 02
+00f59b: ff f3 00 00 04 01 08 02
 
 [	DB 0X80 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00 , 0X00]
-00f5a1: 80 00 00 00 00 00 00 00
+00f5a3: 80 00 00 00 00 00 00 00
 
 [ICON_PATTERN_END ::]
-	global label address: 0x00f5a9
+	global label address: 0x00f5ab
 
 [VDP_MSX2_PALETTE_REGS ::]
-	global label address: 0x00f5a9
+	global label address: 0x00f5ab
 
 [	DB 0X11 , 0X06]
-00f5a9: 11 06
+00f5ab: 11 06
 
 [	DB 0X33 , 0X07]
-00f5ab: 33 07
+00f5ad: 33 07
 
 [	DB 0X17 , 0X01]
-00f5ad: 17 01
+00f5af: 17 01
 
 [	DB 0X27 , 0X03]
-00f5af: 27 03
+00f5b1: 27 03
 
 [	DB 0X51 , 0X01]
-00f5b1: 51 01
+00f5b3: 51 01
 
 [	DB 0X27 , 0X06]
-00f5b3: 27 06
+00f5b5: 27 06
 
 [	DB 0X71 , 0X01]
-00f5b5: 71 01
+00f5b7: 71 01
 
 [	DB 0X73 , 0X03]
-00f5b7: 73 03
+00f5b9: 73 03
 
 [	DB 0X61 , 0X06]
-00f5b9: 61 06
+00f5bb: 61 06
 
 [	DB 0X64 , 0X06]
-00f5bb: 64 06
+00f5bd: 64 06
 
 [	DB 0X11 , 0X04]
-00f5bd: 11 04
+00f5bf: 11 04
 
 [	DB 0X65 , 0X02]
-00f5bf: 65 02
+00f5c1: 65 02
 
 [	DB 0X55 , 0X05]
-00f5c1: 55 05
+00f5c3: 55 05
 
 [VDP_MSX2_PALETTE_REGS_END ::]
-	global label address: 0x00f5c3
+	global label address: 0x00f5c5
 
 [	SCOPE VDP_PUT_ICON]
 	Scope path: VDP_PUT_ICON:
 
 [VDP_PUT_ICON ::]
-	global label address: 0x00f5c3
+	global label address: 0x00f5c5
 
 [	LD HL , 0X1801 | 0X4000] Z80:11cyc, R800:3cyc
-00f5c3: 21 01 58
+00f5c5: 21 01 58
 
 [	CALL SUB_CODE] Z80:18cyc, R800:5cyc
-00f5c6: cd cc f5
+00f5c8: cd ce f5
 
 [VDP_PUT_ANIMATION ::]
-	global label address: 0x00f5c9
+	global label address: 0x00f5cb
 
 [	LD HL , 0X1821 | 0X4000] Z80:11cyc, R800:3cyc
-00f5c9: 21 21 58
+00f5cb: 21 21 58
 
 [SUB_CODE :]
-	label address: 0x00f5cc
+	label address: 0x00f5ce
 
 [	LD C , VDP_PORT1] Z80:8cyc, R800:2cyc
-00f5cc: 0e 99
+00f5ce: 0e 99
 
 [	OUT [ C ] , L] Z80:14cyc, R800:10 or 9cyc
-00f5ce: ed 69
+00f5d0: ed 69
 
 [	OUT [ C ] , H] Z80:14cyc, R800:10 or 9cyc
-00f5d0: ed 61
+00f5d2: ed 61
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-00f5d2: d3 98
+00f5d4: d3 98
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f5d4: 3c
+00f5d6: 3c
 
 [	OUT [ VDP_PORT0 ] , A] Z80:12cyc, R800:10 or 9cyc
-00f5d5: d3 98
+00f5d7: d3 98
 
 [	INC A] Z80:5cyc, R800:1cyc
-00f5d7: 3c
+00f5d9: 3c
 
 [	RET] Z80:11cyc, R800:5cyc
-00f5d8: c9
+00f5da: c9
 
 [	ENDSCOPE]
 	Scope path: 
@@ -2549,20 +2555,20 @@ Programmed by t.hara
 [	INCLUDE ".//../subroutine/ocm_iplrom_vdp_standard_icon_single_epbios.asm"] end
 
 [END_OF_CODE :]
-	label address: 0x00f5d9
+	label address: 0x00f5db
 
 [IF ( END_OF_CODE - BEGIN_OF_CODE ) > SMART_PROFILE_LOCATION]
 
 [ELSE]
 
-MESSAGE: Size is not a problem. (1497byte): ../hex_iplrom_512k_rev300_single_epbios.asm(206)
+MESSAGE: Size is not a problem. (1499byte): ../hex_iplrom_512k_rev300_single_epbios.asm(206)
 [ENDIF]
 	Selected {ELSE} block.
 
 
 << label >>
-AB_CHECK 62105 ( 0xf299 )
-ANIMATION_ID 62947 ( 0xf5e3 )
+AB_CHECK 62107 ( 0xf29b )
+ANIMATION_ID 62949 ( 0xf5e5 )
 ATTR_ARCHIVE 32 ( 0x20 )
 ATTR_DIRECTORY 16 ( 0x10 )
 ATTR_HIDDEN 2 ( 0x2 )
@@ -2570,14 +2576,14 @@ ATTR_LONG_FILE_NAME 15 ( 0xf )
 ATTR_READ_ONLY 1 ( 0x1 )
 ATTR_SYSTEM 4 ( 0x4 )
 ATTR_VOLUME_ID 8 ( 0x8 )
-BANK_ID 62945 ( 0xf5e1 )
+BANK_ID 62947 ( 0xf5e3 )
 BEGIN_OF_CODE 61440 ( 0xf000 )
-BIOS_UPDATING 62946 ( 0xf5e2 )
-BOOT_UP_BIOS 62026 ( 0xf24a )
+BIOS_UPDATING 62948 ( 0xf5e4 )
+BOOT_UP_BIOS 62028 ( 0xf24c )
 BUFFER 49152 ( 0xc000 )
 CARD_TYPE 65487 ( 0xffcf )
 CHECK_ALREADY_LOADED 61560 ( 0xf078 )
-DATA_AREA 62942 ( 0xf5de )
+DATA_AREA 62944 ( 0xf5e0 )
 DESTINATION_ADDRESS 46080 ( 0xb400 )
 DIR_ATTRIBUTE 11 ( 0xb )
 DIR_CRT_DATE 16 ( 0x10 )
@@ -2602,7 +2608,7 @@ DOS_ROM6_BANK 138 ( 0x8a )
 DOS_ROM7_BANK 140 ( 0x8c )
 DOS_ROM8_BANK 142 ( 0x8e )
 DRAM_CODE_ADDRESS 61440 ( 0xf000 )
-END_OF_CODE 62937 ( 0xf5d9 )
+END_OF_CODE 62939 ( 0xf5db )
 EPBIOS_IMAGE_TABLE 61595 ( 0xf09b )
 EPCS_ANI_ENABLER 1 ( 0x1 )
 EPCS_BIOS1_START_ADDRESS 2048 ( 0x800 )
@@ -2625,23 +2631,23 @@ ESERAM8K_BANK3 30720 ( 0x7800 )
 EXP_IO_1CHIPMSX_ID 212 ( 0xd4 )
 EXP_IO_VENDOR_ID_PORT 64 ( 0x40 )
 FAT_BUFFER 49664 ( 0xc200 )
-FILL_BANK 62144 ( 0xf2c0 )
-FILL_FF_OR_C9 62118 ( 0xf2a6 )
-FILL_FF_OR_C9:FILL_FF 62129 ( 0xf2b1 )
+FILL_BANK 62146 ( 0xf2c2 )
+FILL_FF_OR_C9 62120 ( 0xf2a8 )
+FILL_FF_OR_C9:FILL_FF 62131 ( 0xf2b3 )
 FORCE_BIOS_LOAD_FROM_EPBIOS 61583 ( 0xf08f )
 FORCE_BIOS_LOAD_FROM_SDCARD 61580 ( 0xf08c )
 FOUND_BIOS_NAME 61845 ( 0xf195 )
 FOUND_BIOS_NAME:LOOP 61870 ( 0xf1ae )
-GET_MSX_VERSION 62135 ( 0xf2b7 )
-GET_ROW_FLAGS 62199 ( 0xf2f7 )
+GET_MSX_VERSION 62137 ( 0xf2b9 )
+GET_ROW_FLAGS 62201 ( 0xf2f9 )
 ICON_EPCS1 5 ( 0x5 )
 ICON_EPCS1_ANI 21 ( 0x15 )
 ICON_EPCS2 9 ( 0x9 )
 ICON_EPCS2_ANI 25 ( 0x19 )
 ICON_ERROR 1 ( 0x1 )
 ICON_LOOP 17 ( 0x11 )
-ICON_PATTERN 62633 ( 0xf4a9 )
-ICON_PATTERN_END 62889 ( 0xf5a9 )
+ICON_PATTERN 62635 ( 0xf4ab )
+ICON_PATTERN_END 62891 ( 0xf5ab )
 ICON_SD_ANI 29 ( 0x1d )
 ICON_SD_CARD 13 ( 0xd )
 INIT_STACK 61463 ( 0xf017 )
@@ -2666,17 +2672,17 @@ JIS2_KANJI6_BANK 186 ( 0xba )
 JIS2_KANJI7_BANK 188 ( 0xbc )
 JIS2_KANJI8_BANK 190 ( 0xbe )
 LOAD_BIOS 61945 ( 0xf1f9 )
-LOAD_BIOS:BANK_INIT 62048 ( 0xf260 )
-LOAD_BIOS:EXIT_LOAD_BIOS 62001 ( 0xf231 )
-LOAD_BIOS:EXIT_SAFE_MODE 62026 ( 0xf24a )
-LOAD_BIOS:FILL_ZERO 61987 ( 0xf223 )
-LOAD_BIOS:FILL_ZERO_LOOP 61993 ( 0xf229 )
-LOAD_BIOS:S1 62015 ( 0xf23f )
-LOAD_BIOS:SET_MSX2_PALETTE 62032 ( 0xf250 )
-LOAD_BIOS_IMAGES 62072 ( 0xf278 )
-LOAD_BIOS_IMAGES:LOOP 62072 ( 0xf278 )
-LOAD_BIOS_IMAGES:SKIP_AB_CHECK 62098 ( 0xf292 )
-LOAD_BLOCK_LOOP 61973 ( 0xf215 )
+LOAD_BIOS:BANK_INIT 62050 ( 0xf262 )
+LOAD_BIOS:EXIT_LOAD_BIOS 62003 ( 0xf233 )
+LOAD_BIOS:EXIT_SAFE_MODE 62028 ( 0xf24c )
+LOAD_BIOS:FILL_ZERO 61989 ( 0xf225 )
+LOAD_BIOS:FILL_ZERO_LOOP 61995 ( 0xf22b )
+LOAD_BIOS:S1 62017 ( 0xf241 )
+LOAD_BIOS:SET_MSX2_PALETTE 62034 ( 0xf252 )
+LOAD_BIOS_IMAGES 62074 ( 0xf27a )
+LOAD_BIOS_IMAGES:LOOP 62074 ( 0xf27a )
+LOAD_BIOS_IMAGES:SKIP_AB_CHECK 62100 ( 0xf294 )
+LOAD_BLOCK_LOOP 61975 ( 0xf217 )
 LOAD_EPBIOS_START 61936 ( 0xf1f0 )
 LOAD_FROM_EPCS 61891 ( 0xf1c3 )
 LOAD_FROM_EPCS:DUMMY_READ 61908 ( 0xf1d4 )
@@ -2732,13 +2738,13 @@ PBR_SECTORS_PER_TRACK 24 ( 0x18 )
 PBR_SIGNATURE 510 ( 0x1fe )
 PBR_SMALL_SECTOR 19 ( 0x13 )
 PRIMARY_SLOT_REGISTER 168 ( 0xa8 )
-READ_SECTOR_CBR 62083 ( 0xf283 )
+READ_SECTOR_CBR 62085 ( 0xf285 )
 READ_SECTOR_FROM_EPCS 61597 ( 0xf09d )
 READ_SECTOR_FROM_EPCS:READ_ALL 61618 ( 0xf0b2 )
-RECEIVE_RESPONSE 62243 ( 0xf323 )
-REMAIN_FAT_SECTORS 62937 ( 0xf5d9 )
-ROOT_ENTRIES 62939 ( 0xf5db )
-SAFE_MODE 62017 ( 0xf241 )
+RECEIVE_RESPONSE 62245 ( 0xf325 )
+REMAIN_FAT_SECTORS 62939 ( 0xf5db )
+ROOT_ENTRIES 62941 ( 0xf5dd )
+SAFE_MODE 62019 ( 0xf243 )
 SDACMD_APP_SEND_OP_COND 41 ( 0x29 )
 SDACMD_SET_WR_BLOCK_ERASE_COUNT 23 ( 0x17 )
 SDBIOS_IMAGE_TABLE 61595 ( 0xf09b )
@@ -2767,27 +2773,27 @@ SDCMD_UNTAG_ERASE_GRP 37 ( 0x25 )
 SDCMD_UNTAG_SECTOR 34 ( 0x22 )
 SDCMD_WRITE_BLOCK 24 ( 0x18 )
 SD_ANI_ENABLER 1 ( 0x1 )
-SD_INITIALIZE 62306 ( 0xf362 )
-SD_INITIALIZE:CHECK_MMC 62494 ( 0xf41e )
-SD_INITIALIZE:CHECK_SD1 62465 ( 0xf401 )
-SD_INITIALIZE:DUMMY_READ1 62319 ( 0xf36f )
-SD_INITIALIZE:DUMMY_READ2 62322 ( 0xf372 )
-SD_INITIALIZE:ERROR_EXIT 62300 ( 0xf35c )
-SD_INITIALIZE:GET_R1_WAIT 62342 ( 0xf386 )
-SD_INITIALIZE:IS_BYTE_ACCESS 62460 ( 0xf3fc )
-SD_INITIALIZE:LOOP_ACMD41_V2 62404 ( 0xf3c4 )
-SD_INITIALIZE:READ_OCR 62441 ( 0xf3e9 )
-SD_INITIALIZE:RETRY_ACMD41_V1 62465 ( 0xf401 )
-SD_INITIALIZE:RETRY_ACMD41_V2 62401 ( 0xf3c1 )
-SD_INITIALIZE:RETRY_CMD1 62494 ( 0xf41e )
-SD_INITIALIZE:SEND_CMD0 62259 ( 0xf333 )
-SD_INITIALIZE:SKIP 62357 ( 0xf395 )
-SD_INITIALIZE:WAIT_CS 62261 ( 0xf335 )
-SD_READ_SECTOR 62527 ( 0xf43f )
-SD_READ_SECTOR:READ_WAIT 62554 ( 0xf45a )
-SD_READ_SECTOR:RETRY_INIT 62518 ( 0xf436 )
-SD_READ_SECTOR:SKIP 62580 ( 0xf474 )
-SD_READ_SECTOR:TIMEOUT 62514 ( 0xf432 )
+SD_INITIALIZE 62308 ( 0xf364 )
+SD_INITIALIZE:CHECK_MMC 62496 ( 0xf420 )
+SD_INITIALIZE:CHECK_SD1 62467 ( 0xf403 )
+SD_INITIALIZE:DUMMY_READ1 62321 ( 0xf371 )
+SD_INITIALIZE:DUMMY_READ2 62324 ( 0xf374 )
+SD_INITIALIZE:ERROR_EXIT 62302 ( 0xf35e )
+SD_INITIALIZE:GET_R1_WAIT 62344 ( 0xf388 )
+SD_INITIALIZE:IS_BYTE_ACCESS 62462 ( 0xf3fe )
+SD_INITIALIZE:LOOP_ACMD41_V2 62406 ( 0xf3c6 )
+SD_INITIALIZE:READ_OCR 62443 ( 0xf3eb )
+SD_INITIALIZE:RETRY_ACMD41_V1 62467 ( 0xf403 )
+SD_INITIALIZE:RETRY_ACMD41_V2 62403 ( 0xf3c3 )
+SD_INITIALIZE:RETRY_CMD1 62496 ( 0xf420 )
+SD_INITIALIZE:SEND_CMD0 62261 ( 0xf335 )
+SD_INITIALIZE:SKIP 62359 ( 0xf397 )
+SD_INITIALIZE:WAIT_CS 62263 ( 0xf337 )
+SD_READ_SECTOR 62529 ( 0xf441 )
+SD_READ_SECTOR:READ_WAIT 62556 ( 0xf45c )
+SD_READ_SECTOR:RETRY_INIT 62520 ( 0xf438 )
+SD_READ_SECTOR:SKIP 62582 ( 0xf476 )
+SD_READ_SECTOR:TIMEOUT 62516 ( 0xf434 )
 SEARCH_ACTIVE_PARTITION_ON_MBR 61665 ( 0xf0e1 )
 SEARCH_BIOS_NAME 61718 ( 0xf116 )
 SEARCH_BIOS_NAME:BIOS_NAME 61834 ( 0xf18a )
@@ -2800,14 +2806,14 @@ SEARCH_BIOS_NAME:SEARCH_LOOP 61770 ( 0xf14a )
 SEARCH_BIOS_NAME:SKIP_INC 61741 ( 0xf12d )
 SEARCH_BIOS_NAME:STRCMP 61793 ( 0xf161 )
 SELF_COPY 61447 ( 0xf007 )
-SEND_COMMAND 62232 ( 0xf318 )
-SET_BANK 62163 ( 0xf2d3 )
-SET_F4_DEVICE 62007 ( 0xf237 )
-SET_SD_COMMAND 62210 ( 0xf302 )
-SET_SD_COMMAND:SET_SDHC 62217 ( 0xf309 )
-SET_SD_COMMAND:SET_SD_MMC 62226 ( 0xf312 )
-SET_SD_COMMAND:SET_SRC95 62239 ( 0xf31f )
-SET_SD_COMMAND:WAIT_COMMAND_ACCEPT 62244 ( 0xf324 )
+SEND_COMMAND 62234 ( 0xf31a )
+SET_BANK 62165 ( 0xf2d5 )
+SET_F4_DEVICE 62009 ( 0xf239 )
+SET_SD_COMMAND 62212 ( 0xf304 )
+SET_SD_COMMAND:SET_SDHC 62219 ( 0xf30b )
+SET_SD_COMMAND:SET_SD_MMC 62228 ( 0xf314 )
+SET_SD_COMMAND:SET_SRC95 62241 ( 0xf321 )
+SET_SD_COMMAND:WAIT_COMMAND_ACCEPT 62246 ( 0xf326 )
 SKIP_SMART_PROFILE 61557 ( 0xf075 )
 SMART_PROFILE_LOCATION 2944 ( 0xb80 )
 STOP_WITH_ERROR 61588 ( 0xf094 )
@@ -2816,18 +2822,18 @@ TYPE_MMC 1 ( 0x1 )
 TYPE_SDHC 3 ( 0x3 )
 TYPE_SDSC 2 ( 0x2 )
 TYPE_UNKNOWN 0 ( 0x0 )
-VDP_CONTROL_REGS 62583 ( 0xf477 )
-VDP_CONTROL_REGS_END 62601 ( 0xf489 )
-VDP_MSX1_PALETTE_REGS 62601 ( 0xf489 )
-VDP_MSX1_PALETTE_REGS_END 62633 ( 0xf4a9 )
-VDP_MSX2_PALETTE_REGS 62889 ( 0xf5a9 )
-VDP_MSX2_PALETTE_REGS_END 62915 ( 0xf5c3 )
+VDP_CONTROL_REGS 62585 ( 0xf479 )
+VDP_CONTROL_REGS_END 62603 ( 0xf48b )
+VDP_MSX1_PALETTE_REGS 62603 ( 0xf48b )
+VDP_MSX1_PALETTE_REGS_END 62635 ( 0xf4ab )
+VDP_MSX2_PALETTE_REGS 62891 ( 0xf5ab )
+VDP_MSX2_PALETTE_REGS_END 62917 ( 0xf5c5 )
 VDP_PORT0 152 ( 0x98 )
 VDP_PORT1 153 ( 0x99 )
 VDP_PORT2 154 ( 0x9a )
 VDP_PORT3 155 ( 0x9b )
-VDP_PUT_ANIMATION 62921 ( 0xf5c9 )
-VDP_PUT_ICON 62915 ( 0xf5c3 )
-VDP_PUT_ICON:SUB_CODE 62924 ( 0xf5cc )
-WAIT_BUSY 62252 ( 0xf32c )
+VDP_PUT_ANIMATION 62923 ( 0xf5cb )
+VDP_PUT_ICON 62917 ( 0xf5c5 )
+VDP_PUT_ICON:SUB_CODE 62926 ( 0xf5ce )
+WAIT_BUSY 62254 ( 0xf32e )
 XBASIC2_BANK 148 ( 0x94 )

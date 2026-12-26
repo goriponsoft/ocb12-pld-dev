@@ -96,6 +96,10 @@ load_bios::
 			; detect a phantom KanjiROM. This runs only on the actual
 			; load path; the quick-boot path jumps straight to
 			; boot_up_bios and never reaches here.
+			; BC is saved around the fills: the SD caller hands the
+			; file's first sector number over in CDE, and fill_bank
+			; takes its fill data in C.
+			push		bc
 			ld			a, JIS1_KANJI1_BANK
 			ld			[bank_id], a
 			ld			c, 0xFF
@@ -103,6 +107,7 @@ load_bios::
 			ld			a, JIS2_KANJI7_BANK
 			ld			[bank_id], a
 			call		fill_bank
+			pop			bc
 			ld			a, DOS_ROM1_BANK				; target bank ID on ESE-RAM
 			ld			[bank_id], a
 load_block_loop::

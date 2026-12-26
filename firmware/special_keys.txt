@@ -19,8 +19,9 @@ CMT                 <=  [SCRLK]
 CANCEL              <=  [RALT]
 EXECUTE             <=  [RCTRL]
 
-Safe Mode           <=  [DEL]               If held down during BIOS loading, it temporarily restores all defaults.
-                                            Use if the smart profile is not configured correctly or prevents access to the SD card.
+Safe Mode           <=  [DEL]               No function is assigned on OneChipBook-12.
+                                            On OneChipBook-12 the BIOS set is always loaded from scratch
+                                            at every start, so no safe-mode operation is needed.
 
 Full Reset          <=  [LCTRL+SHIFT+F12]   It acts like the GETRESET /F command.
                                             Due to hardware limitations, these functions are unable to reset cartridges on 1st Gen machines.

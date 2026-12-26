@@ -14,11 +14,17 @@ rem --------------------------------------
 if not exist %PROJECT%_304k.hex.backslash.onechipbook12 goto msxplusplus
 ren %PROJECT%_304k.hex %PROJECT%_304k.hex.backslash.msxplusplus
 ren %PROJECT%_304k.hex.backslash.onechipbook12 %PROJECT%_304k.hex
+ren iplrom_304k.hex iplrom_304k.hex.backslash.msxplusplus
+ren iplrom_304k.hex.backslash.onechipbook12 iplrom_304k.hex
 if exist %PROJECT%.pld ren %PROJECT%.pld %PROJECT%.pld.1chipmsx >nul 2>nul
 if exist recovery.pof ren recovery.pof recovery.pof.1chipmsx >nul 2>nul
 if exist %PROJECT%.fit.summary ren %PROJECT%.fit.summary %PROJECT%.fit.summary.1chipmsx >nul 2>nul
 del "__1chipmsx__"
 rem.>"__onechipbook12__"
+cd src\peripheral\iplrom3_work\hex_iplrom\
+ren iplrom_304k.hex iplrom_304k.hex.backslash.msxplusplus >nul 2>nul
+ren iplrom_304k.hex.backslash.onechipbook12 iplrom_304k.hex >nul 2>nul
+cd ..\..\..\..
 cd src\peripheral\
 rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
 ren keymap_package.vhd keymap_package.vhd.1chipmsx >nul 2>nul
@@ -36,11 +42,17 @@ goto timer
 if not exist %PROJECT%_304k.hex.backslash.msxplusplus goto err_msg
 ren %PROJECT%_304k.hex %PROJECT%_304k.hex.backslash.onechipbook12
 ren %PROJECT%_304k.hex.backslash.msxplusplus %PROJECT%_304k.hex
+ren iplrom_304k.hex iplrom_304k.hex.backslash.onechipbook12
+ren iplrom_304k.hex.backslash.msxplusplus iplrom_304k.hex
 if exist %PROJECT%.pld ren %PROJECT%.pld %PROJECT%.pld.onechipbook12 >nul 2>nul
 if exist recovery.pof ren recovery.pof recovery.pof.onechipbook12 >nul 2>nul
 if exist %PROJECT%.fit.summary ren %PROJECT%.fit.summary %PROJECT%.fit.summary.onechipbook12 >nul 2>nul
 del "__onechipbook12__"
 rem.>"__1chipmsx__"
+cd src\peripheral\iplrom3_work\hex_iplrom\
+ren iplrom_304k.hex iplrom_304k.hex.backslash.onechipbook12 >nul 2>nul
+ren iplrom_304k.hex.backslash.msxplusplus iplrom_304k.hex >nul 2>nul
+cd ..\..\..\..
 cd src\peripheral\
 rem 'swioports.vhd' no longer has variant files (merged into a single file), nothing to swap
 ren keymap_package.vhd keymap_package.vhd.onechipbook12 >nul 2>nul
