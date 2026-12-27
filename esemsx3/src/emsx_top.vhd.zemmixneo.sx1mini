@@ -45,7 +45,7 @@ library ieee;
 
 entity emsx_top is
     generic(
-        use_wifi_g          : boolean := true;
+        use_wifi_g          : boolean := false;
         use_midi_g          : boolean := false;
         disp_init_dip_g     : boolean := true;
         set_low_scanlines_g : boolean := true;
