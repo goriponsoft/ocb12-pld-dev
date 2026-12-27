@@ -1,3 +1,6 @@
 # Ignore these extensions
 *.bak
+/esemsx3/db
+/esemsx3/fw
+/esemsx3/incremental_db
 /esemsx3/temp
