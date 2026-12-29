@@ -70,7 +70,7 @@ begin
     dbi <=  io40_n
                 when( (adr(3 downto 0) = "0000") )else
             -- $41 ID008 for compatibility => bit7-2 : read_n only, bit1-0 : read_n/write_n
-            "111110" & io41_id008_clk
+            "111100" & io41_id008_clk
                 when( (adr(3 downto 0) = "0001") and (io40_n = "11110111") )else
             -- not available
             "11111111";
