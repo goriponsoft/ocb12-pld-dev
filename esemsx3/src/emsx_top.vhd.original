@@ -36,6 +36,9 @@ use ieee.std_logic_unsigned.all;
 use work.vdp_package.all;
 
 entity emsx_top is
+  generic(
+    use_ikaopll_g : boolean := true
+    );
   port(
     -- Clock, Reset ports
     pClk21m     : in std_logic;             -- VDP clock ... 21.48MHz
@@ -411,6 +414,9 @@ architecture rtl of emsx_top is
   end component;
 
   component eseopll
+    generic(
+      use_ikaopll_g : boolean := true
+      );
     port(
       clk21m  : in std_logic;
       reset   : in std_logic;
@@ -1828,6 +1834,7 @@ begin
              SccRam, SccWrt, SccAdr, RamDbi, SccDbo, MegType, SccAmpL, SccAmpR);
 
   U32 : eseopll
+    generic map( use_ikaopll_g => use_ikaopll_g )
     port map(clk21m, reset, clkena, clkena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
     OpllEnaWait <= '1' when clksel /= "00" else '0';
 

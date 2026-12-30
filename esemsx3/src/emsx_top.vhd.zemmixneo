@@ -47,6 +47,7 @@ library ieee;
 entity emsx_top is
     generic(
         use_wifi_g          : boolean := false;
+        use_ikaopll_g       : boolean := true;
         use_midi_g          : boolean := false;
         disp_init_dip_g     : boolean := true;
         set_low_scanlines_g : boolean := true;
@@ -441,6 +442,9 @@ architecture RTL of emsx_top is
     end component;
 
     component eseopll
+        generic(
+            use_ikaopll_g : boolean := true
+            );
         port(
             clk21m      : in    std_logic;
             reset       : in    std_logic;
@@ -2480,6 +2484,7 @@ begin
                         Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, '0', Scc2Mmio);
 
     U32 : eseopll
+        generic map( use_ikaopll_g => use_ikaopll_g )
         port map(clk21m, reset, clkena, rtcena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
 
     -- OPLL wait enabler
