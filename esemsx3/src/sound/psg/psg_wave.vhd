@@ -35,6 +35,9 @@ use ieee.std_logic_1164.all;
 use ieee.std_logic_unsigned.all;
 
 entity psg_wave is
+  generic(
+    use_ym2149_g : boolean := true
+  );
   port(
     clk21m  : in  std_logic;
     reset   : in  std_logic;
@@ -59,8 +62,10 @@ architecture rtl of psg_wave is
   signal PsgEdgeChC  : std_logic;
   signal PsgNoise    : std_logic;
   signal PsgVolEnv   : std_logic_vector(  3 downto 0 );
+  signal PsgVolEnvYm : std_logic_vector(  4 downto 0 );
   signal PsgEnvReq   : std_logic;
   signal PsgEnvAck   : std_logic;
+  signal PsgEnvAckYm : std_logic;
 
   signal PsgFreqChA  : std_logic_vector( 11 downto 0 );
   signal PsgFreqChB  : std_logic_vector( 11 downto 0 );
@@ -290,8 +295,10 @@ begin
   end process;
 
   ----------------------------------------------------------------
-  -- Envelope generator
+  -- Envelope generator (AY-3-8910 form: 16 amplitude steps)
   ----------------------------------------------------------------
+  gen_env_ay : if (not use_ym2149_g) generate
+
   process (reset, clk21m)
 
     variable PsgCntEnv : std_logic_vector(15 downto 0);
@@ -344,6 +351,72 @@ begin
 
   end process;
 
+  end generate;
+
+  ----------------------------------------------------------------
+  -- Envelope generator (YM2149 form: 32 amplitude steps)
+  -- The same state machine as the AY form, with the half-cycle
+  -- marker moved from bit 4 to bit 5 of the phase counter and the
+  -- amplitude taken from all 5 low bits. The step tick runs at
+  -- twice the AY rate, so one full 64-phase cycle takes the same
+  -- time as the AY form's 32-phase cycle.
+  ----------------------------------------------------------------
+  gen_env_ym : if (use_ym2149_g) generate
+
+  process (reset, clk21m)
+
+    variable PsgCntEnv : std_logic_vector(15 downto 0);
+    variable PsgPtrEnv : std_logic_vector( 5 downto 0);
+
+  begin
+
+    if (reset = '1') then
+
+      PsgCntEnv := (others => '0');
+      PsgPtrEnv := (others => '1');
+      PsgVolEnvYm <= (others => '0');
+      PsgEnvAckYm <= '0';
+
+    elsif (clk21m'event and clk21m = '1') then
+
+      -- Envelope base frequency : 112kHz = 3.58MHz / 16 / 2
+      if (PsgClkEna(3 downto 0) = "0000" and clkena = '1') then
+
+        -- Envelope period counter
+        if (PsgCntEnv /= X"0000" and PsgEnvReq = PsgEnvAckYm) then
+          PsgCntEnv := PsgCntEnv - 1;
+        elsif (PsgFreqEnv /= X"0000") then
+          PsgCntEnv := PsgFreqEnv - 1;
+        end if;
+
+        -- Envelope phase counter
+        if (PsgEnvReq /= PsgEnvAckYm) then
+          PsgPtrEnv := (others => '1');
+        elsif (PsgCntEnv = X"0000" and (PsgPtrEnv(5) = '1' or (hold = '0' and cont = '1'))) then
+          PsgPtrEnv := PsgPtrEnv - 1;
+        end if;
+
+        -- Envelope amplitude control
+        for I in 4 downto 0 loop
+          if (PsgPtrEnv(5) = '0' and cont = '0') then
+            PsgVolEnvYm(I) <= '0';
+          elsif (PsgPtrEnv(5) = '1' or (alter xor hold) = '0') then
+            PsgVolEnvYm(I) <= PsgPtrEnv(I) xor attack;
+          else
+            PsgVolEnvYm(I) <= PsgPtrEnv(I) xor attack xor '1';
+          end if;
+        end loop;
+
+        PsgEnvAckYm <= PsgEnvReq;
+
+      end if;
+
+    end if;
+
+  end process;
+
+  end generate;
+
   ----------------------------------------------------------------
   -- Mixer control
   ----------------------------------------------------------------
@@ -353,7 +426,7 @@ begin
     variable PsgEnaTone  : std_logic;
     variable PsgEdge     : std_logic;
     variable PsgVol      : std_logic_vector(4 downto 0);
-    variable PsgIndex    : std_logic_vector(3 downto 0);
+    variable PsgIndex    : std_logic_vector(4 downto 0);
     variable PsgTable    : std_logic_vector(7 downto 0);
     variable PsgMix      : std_logic_vector(9 downto 0);
 
@@ -384,30 +457,79 @@ begin
       if (((PsgEnaTone or PsgEdge) and (PsgEnaNoise or PsgNoise)) = '0') then
         PsgIndex := (others => '0');
       elsif (PsgVol(4) = '0') then
-        PsgIndex := PsgVol(3 downto 0);
+        if (use_ym2149_g) then
+          PsgIndex := PsgVol(3 downto 0) & '1';
+        else
+          PsgIndex := '0' & PsgVol(3 downto 0);
+        end if;
       else
-        PsgIndex := PsgVolEnv;
+        if (use_ym2149_g) then
+          PsgIndex := PsgVolEnvYm;
+        else
+          PsgIndex := '0' & PsgVolEnv;
+        end if;
       end if;
 
-      -- Fixed by KdL, 14th/Dec/2024, see 'Logarithmic volume scale' at https://map.grauw.nl/articles/psg_sample.php
-      case PsgIndex is
-        when "1111" => PsgTable := "11111111";  -- 255
-        when "1110" => PsgTable := "10110100";  -- 180
-        when "1101" => PsgTable := "10000000";  -- 128
-        when "1100" => PsgTable := "01011010";  -- 90
-        when "1011" => PsgTable := "01000000";  -- 64
-        when "1010" => PsgTable := "00101101";  -- 45
-        when "1001" => PsgTable := "00100000";  -- 32
-        when "1000" => PsgTable := "00010111";  -- 23
-        when "0111" => PsgTable := "00010000";  -- 16
-        when "0110" => PsgTable := "00001011";  -- 11
-        when "0101" => PsgTable := "00001000";  -- 8
-        when "0100" => PsgTable := "00000110";  -- 6
-        when "0011" => PsgTable := "00000100";  -- 4
-        when "0010" => PsgTable := "00000011";  -- 3
-        when "0001" => PsgTable := "00000010";  -- 2
-        when others => PsgTable := "00000000";  -- 0
-      end case;
+      if (use_ym2149_g) then
+        -- YM2149 volume table (32 steps): voltbl[0] of emu2149
+        -- (digital-sound-antiques). A fixed volume v is index 2v+1
+        -- (see the index selection above); the envelope uses
+        -- all 32 indices.
+        case PsgIndex is
+          when "11111" => PsgTable := "11111111";  -- 255
+          when "11110" => PsgTable := "11111111";  -- 255
+          when "11101" => PsgTable := "11010110";  -- 214
+          when "11100" => PsgTable := "10110100";  -- 180
+          when "11011" => PsgTable := "10010111";  -- 151
+          when "11010" => PsgTable := "01111111";  -- 127
+          when "11001" => PsgTable := "01101010";  -- 106
+          when "11000" => PsgTable := "01011010";  -- 90
+          when "10111" => PsgTable := "01001100";  -- 76
+          when "10110" => PsgTable := "00111111";  -- 63
+          when "10101" => PsgTable := "00110101";  -- 53
+          when "10100" => PsgTable := "00101101";  -- 45
+          when "10011" => PsgTable := "00100101";  -- 37
+          when "10010" => PsgTable := "00011111";  -- 31
+          when "10001" => PsgTable := "00011010";  -- 26
+          when "10000" => PsgTable := "00010110";  -- 22
+          when "01111" => PsgTable := "00010010";  -- 18
+          when "01110" => PsgTable := "00001111";  -- 15
+          when "01101" => PsgTable := "00001101";  -- 13
+          when "01100" => PsgTable := "00001011";  -- 11
+          when "01011" => PsgTable := "00001001";  -- 9
+          when "01010" => PsgTable := "00000111";  -- 7
+          when "01001" => PsgTable := "00000110";  -- 6
+          when "01000" => PsgTable := "00000101";  -- 5
+          when "00111" => PsgTable := "00000100";  -- 4
+          when "00110" => PsgTable := "00000011";  -- 3
+          when "00101" => PsgTable := "00000011";  -- 3
+          when "00100" => PsgTable := "00000010";  -- 2
+          when "00011" => PsgTable := "00000010";  -- 2
+          when "00010" => PsgTable := "00000001";  -- 1
+          when "00001" => PsgTable := "00000001";  -- 1
+          when others  => PsgTable := "00000000";  -- 0
+        end case;
+      else
+        -- Fixed by KdL, 14th/Dec/2024, see 'Logarithmic volume scale' at https://map.grauw.nl/articles/psg_sample.php
+        case PsgIndex(3 downto 0) is
+          when "1111" => PsgTable := "11111111";  -- 255
+          when "1110" => PsgTable := "10110100";  -- 180
+          when "1101" => PsgTable := "10000000";  -- 128
+          when "1100" => PsgTable := "01011010";  -- 90
+          when "1011" => PsgTable := "01000000";  -- 64
+          when "1010" => PsgTable := "00101101";  -- 45
+          when "1001" => PsgTable := "00100000";  -- 32
+          when "1000" => PsgTable := "00010111";  -- 23
+          when "0111" => PsgTable := "00010000";  -- 16
+          when "0110" => PsgTable := "00001011";  -- 11
+          when "0101" => PsgTable := "00001000";  -- 8
+          when "0100" => PsgTable := "00000110";  -- 6
+          when "0011" => PsgTable := "00000100";  -- 4
+          when "0010" => PsgTable := "00000011";  -- 3
+          when "0001" => PsgTable := "00000010";  -- 2
+          when others => PsgTable := "00000000";  -- 0
+        end case;
+      end if;
 
       if (clkena = '1') then
         case PsgClkEna(1 downto 0) is

@@ -35,6 +35,9 @@ library ieee;
     use ieee.std_logic_unsigned.all;
 
 entity psg is
+    generic(
+        use_ym2149_g : boolean := true
+    );
     port(
         clk21m      : in    std_logic;
         reset       : in    std_logic;
@@ -62,6 +65,9 @@ end psg;
 architecture rtl of psg is
 
     component psg_wave
+        generic(
+            use_ym2149_g : boolean := true
+        );
         port (
             clk21m      : in    std_logic;
             reset       : in    std_logic;
@@ -194,6 +200,7 @@ begin
     -- connect components
     ----------------------------------------------------------------
     u_psgch: psg_wave
+    generic map( use_ym2149_g => use_ym2149_g )
     port map(
         clk21m      => clk21m   ,
         reset       => reset    ,

@@ -37,7 +37,8 @@ use work.vdp_package.all;
 
 entity emsx_top is
   generic(
-    use_ikaopll_g : boolean := true
+    use_ikaopll_g : boolean := true;
+    use_ym2149_g : boolean := true
     );
   port(
     -- Clock, Reset ports
@@ -364,6 +365,9 @@ architecture rtl of emsx_top is
   end component;
 
   component psg
+    generic(
+      use_ym2149_g : boolean := true
+      );
     port(
       clk21m  : in std_logic;
       reset   : in std_logic;
@@ -1826,6 +1830,7 @@ begin
     );
 
   U30 : psg
+    generic map( use_ym2149_g => use_ym2149_g )
     port map(clk21m, reset, clkena, PsgReq, PsgAck, wrt, adr, PsgDbi, dbo,
              pJoyA, pStrA, pJoyB, pStrB, Kana, CmtIn, KeyMode, PsgAmp);
 
