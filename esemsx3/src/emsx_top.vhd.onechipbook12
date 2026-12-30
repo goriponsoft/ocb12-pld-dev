@@ -445,6 +445,7 @@ architecture RTL of emsx_top is
             clk21m      : in    std_logic;
             reset       : in    std_logic;
             clkena      : in    std_logic;
+            rtcena      : in    std_logic;
             enawait     : in    std_logic;
             req         : in    std_logic;
             ack         : out   std_logic;
@@ -2494,7 +2495,7 @@ begin
                         Scc2Ram, Scc2Wrt, Scc2Adr, RamDbi, open, Slot2Mode, Scc2AmpL, open, '0', Scc2Mmio);
 
     U32 : eseopll
-        port map(clk21m, reset, clkena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
+        port map(clk21m, reset, clkena, rtcena, OpllEnaWait, OpllReq, OpllAck, wrt, adr, dbo, OpllAmp);
 
     -- OPLL wait enabler
     OpllEnaWait <= '0' when( ff_clksel_clk = "11" )else '1';

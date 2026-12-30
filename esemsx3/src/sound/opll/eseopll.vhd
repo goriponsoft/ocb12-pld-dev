@@ -1,6 +1,13 @@
 --
 -- eseopll.vhd
--- A simple wrapper module for fitting VM2413 to ESE-MSX SYSTEM
+-- A simple wrapper module for fitting IKAOPLL to ESE-MSX SYSTEM
+--
+-- The core was VM2413 until 2026-12-30 and is IKAOPLL now
+-- (a cycle-accurate YM2413 core by Raki, BSD 2-Clause).
+-- The request buffer and the recovery counter below keep the
+-- original VM2413 wrapper's timing, so the CPU-side wait
+-- behaviour is unchanged. The VM2413 extension registers
+-- (voice patch rewriting) have no equivalent in IKAOPLL.
 --
 -- Copyright (c) 2006 Mitsutaka Okazaki (brezza@pokipoki.org)
 -- All rights reserved.
@@ -31,14 +38,14 @@
 --
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
-use IEEE.STD_LOGIC_UNSIGNED.ALL;
-use WORK.VM2413.ALL;
+use IEEE.NUMERIC_STD.ALL;
 
 entity eseopll is
   port(
     clk21m  : in std_logic;
     reset   : in std_logic;
     clkena  : in std_logic;
+    rtcena  : in std_logic;
     enawait : in std_logic;
     req     : in std_logic;
     ack     : out std_logic;
@@ -51,38 +58,96 @@ end eseopll;
 
 architecture RTL of eseopll is
 
-  signal XIN  : std_logic;
-  signal D    : std_logic_vector(7 downto 0);
-  signal A    : std_logic;
-  signal CS_n : std_logic;
-  signal WE_n : std_logic;
-  signal IC_n : std_logic;
-  signal MO   : std_logic_vector(9 downto 0);
-  signal RO   : std_logic_vector(9 downto 0);
+  component IKAOPLL
+    generic(
+      FULLY_SYNCHRONOUS        : integer := 1;
+      FAST_RESET               : integer := 0;
+      ALTPATCH_CONFIG_MODE     : integer := 0;
+      USE_PIPELINED_MULTIPLIER : integer := 0
+    );
+    port(
+      i_XIN_EMUCLK         : in  std_logic;
+      o_XOUT               : out std_logic;
+      i_phiM_PCEN_n        : in  std_logic;
+      i_IC_n               : in  std_logic;
+      i_ALTPATCH_EN        : in  std_logic;
+      i_CS_n               : in  std_logic;
+      i_WR_n               : in  std_logic;
+      i_A0                 : in  std_logic;
+      i_D                  : in  std_logic_vector( 7 downto 0 );
+      o_D                  : out std_logic_vector( 1 downto 0 );
+      o_D_OE               : out std_logic;
+      o_DAC_EN_MO          : out std_logic;
+      o_DAC_EN_RO          : out std_logic;
+      o_IMP_NOFLUC_SIGN    : out std_logic;
+      o_IMP_NOFLUC_MAG     : out std_logic_vector( 7 downto 0 );
+      o_IMP_FLUC_SIGNED_MO : out std_logic_vector( 9 downto 0 );
+      o_IMP_FLUC_SIGNED_RO : out std_logic_vector( 9 downto 0 );
+      i_ACC_SIGNED_MOVOL   : in  std_logic_vector( 4 downto 0 );
+      i_ACC_SIGNED_ROVOL   : in  std_logic_vector( 4 downto 0 );
+      o_ACC_SIGNED_STRB    : out std_logic;
+      o_ACC_SIGNED         : out std_logic_vector( 15 downto 0 )
+    );
+  end component;
+
+  signal D       : std_logic_vector(7 downto 0);
+  signal A       : std_logic;
+  signal CS_n    : std_logic := '1';
+  signal WR_n    : std_logic := '1';
+  signal IC_n    : std_logic;
+  signal PCEN_n  : std_logic;
 
   signal counter : integer range 0 to 72*6;
 
-  signal A_buf    : std_logic;
-  signal dbo_buf  : std_logic_vector(7 downto 0);
-  signal CS_n_buf : std_logic;
-  signal WE_n_buf : std_logic;
+  -- Write presentation: while hold = '1' the strobes stay asserted
+  -- with stable A/D, and pcen_cnt counts the phiM enables (rtcena
+  -- pulses) they span. The strobes are released after the second
+  -- enable, so the fully synchronous core samples the write once.
+  signal hold     : std_logic := '0';
+  signal pcen_cnt : integer range 0 to 1;
+
+  signal acc      : std_logic_vector(15 downto 0);
 
 begin
 
-  IC_n <= not reset;
+  IC_n   <= not reset;
+  -- IKAOPLL's reset is synchronous and needs the phiM enable running
+  -- while IC_n is asserted. clkena stops during reset, so the enable
+  -- comes from rtcena, which is generated without a reset and never
+  -- stops. clkena is kept in the port list for interface
+  -- compatibility and is not used here.
+  PCEN_n <= not rtcena;
 
   process (reset, clk21m)
 
-    variable mix : std_logic_vector(10 downto 0);
+    variable acc_off : signed(16 downto 0);
 
   begin
 
     if reset = '1' then
 
       counter <= 0;
+      hold    <= '0';
+      CS_n    <= '1';
+      WR_n    <= '1';
 
     elsif clk21m'event and clk21m = '1' then
 
+      -- Release the write strobes after the second phiM enable.
+      -- A capture below runs after this and wins on conflict, so a
+      -- following write simply extends the assertion with new A/D.
+      if hold = '1' and rtcena = '1' then
+        if pcen_cnt = 1 then
+          hold <= '0';
+          CS_n <= '1';
+          WR_n <= '1';
+        else
+          pcen_cnt <= 1;
+        end if;
+      end if;
+
+      -- Request capture and recovery counter: unchanged from the
+      -- VM2413 wrapper (address write 4*6, data write 72*6 clk21m).
       if counter /= 0 then
         counter <= counter - 1;
         ack <= '0';
@@ -95,29 +160,62 @@ begin
               counter <= 72*6;
             end if;
           end if;
-          A_buf <= adr(0);
-          dbo_buf <= dbo;
-          CS_n_buf <= not req;
-          WE_n_buf <= not wrt;
+          A    <= adr(0);
+          D    <= dbo;
+          CS_n <= '0';
+          WR_n <= not wrt;
+          hold <= '1';
+          pcen_cnt <= 0;
         end if;
         ack <= req;
       end if;
 
-      if (clkena = '1') then
-
-        A    <= A_buf;
-        D    <= dbo_buf;
-        CS_n <= CS_n_buf;
-        WE_n <= WE_n_buf;
-        mix := ('0'&MO) + ('0'&RO) - "01000000000";
-        wav <= mix(wav'range);
-
+      -- wav follows the held accumulated output of the core:
+      -- 1/32 (arithmetic shift) plus the 512 offset of the 10-bit
+      -- offset-binary path, saturated instead of wrapped so an
+      -- over-range sample clips at the rail.
+      acc_off := resize(shift_right(signed(acc), 5), 17) + 512;
+      if acc_off < 0 then
+        wav <= (others => '0');
+      elsif acc_off > 1023 then
+        wav <= (others => '1');
+      else
+        wav <= std_logic_vector(acc_off(9 downto 0));
       end if;
 
     end if;
 
   end process;
 
-  U1 : opll port map (clk21m, open, clkena, D, A, CS_n, WE_n, IC_n, MO, RO);
+  U1 : IKAOPLL
+    generic map(
+      FULLY_SYNCHRONOUS        => 1,
+      FAST_RESET               => 1,
+      ALTPATCH_CONFIG_MODE     => 0,
+      USE_PIPELINED_MULTIPLIER => 1
+    )
+    port map(
+      i_XIN_EMUCLK         => clk21m,
+      o_XOUT               => open,
+      i_phiM_PCEN_n        => PCEN_n,
+      i_IC_n               => IC_n,
+      i_ALTPATCH_EN        => '0',
+      i_CS_n               => CS_n,
+      i_WR_n               => WR_n,
+      i_A0                 => A,
+      i_D                  => D,
+      o_D                  => open,
+      o_D_OE               => open,
+      o_DAC_EN_MO          => open,
+      o_DAC_EN_RO          => open,
+      o_IMP_NOFLUC_SIGN    => open,
+      o_IMP_NOFLUC_MAG     => open,
+      o_IMP_FLUC_SIGNED_MO => open,
+      o_IMP_FLUC_SIGNED_RO => open,
+      i_ACC_SIGNED_MOVOL   => "00010",          -- +2 (core default)
+      i_ACC_SIGNED_ROVOL   => "00011",          -- +3 (core default)
+      o_ACC_SIGNED_STRB    => open,
+      o_ACC_SIGNED         => acc
+    );
 
 end RTL;

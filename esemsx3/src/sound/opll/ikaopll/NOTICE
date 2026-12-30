@@ -1,0 +1,10 @@
+IKAOPLL
+
+The files in this directory are IKAOPLL, a cycle-accurate
+YM2413 (OPLL) core written by Raki.
+Project page: https://github.com/ika-musume/IKAOPLL
+
+They are licensed under the BSD 2-Clause License; see the
+LICENSE file in this directory. The ESE MSX-SYSTEM3 license
+in the repository root does not apply to the files in this
+directory; it covers the rest of the repository.
